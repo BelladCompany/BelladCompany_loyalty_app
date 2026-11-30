@@ -2009,6 +2009,18 @@
     "ast_hash": "27cce73b4a3c776e91ec7dda50bfd56b",
     "semantic_hash": ""
   },
+  "docs/GPS_LOCATION_OFFERS_LOGIC_AND_TECH_EXPLANATION.md": {
+    "mtime": 1795849894.9873512,
+    "seen": 1796015682.6843882,
+    "ast_hash": "7ba0da0fc16ff6a2a9d0c4256bceaa52",
+    "semantic_hash": ""
+  },
+  "docs/PDF_PARTS_CAPTURE_AND_REALBOOKS_LEDGER_SYNC_SPECIFICATION.md": {
+    "mtime": 1796013622.599799,
+    "seen": 1796015682.684611,
+    "ast_hash": "38a1dac1f65c062aa9d116b6419a4bd1",
+    "semantic_hash": ""
+  },
   "client/package-lock.json": {
     "mtime": 1795004818.6605895,
     "seen": 1795419439.7517612,
