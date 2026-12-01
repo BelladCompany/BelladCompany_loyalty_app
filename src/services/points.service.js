@@ -77,8 +77,8 @@ class PointsService {
       throw new Error('Invalid point rule: denominator cannot be zero');
     }
 
-    const amt = BigInt(amount);
-    const points = (amt * num) / den;
+    const amtPaise = BigInt(Math.round((Number(amount) || 0) * 100));
+    const points = (amtPaise * num) / (den * 100n);
 
     return Number(points);
   }
@@ -315,7 +315,7 @@ class PointsService {
       }
       if (cols.has('amount_paise')) {
         insertCols.push('amount_paise');
-        insertVals.push(amount * 100);
+        insertVals.push(Math.round((Number(amount) || 0) * 100));
       }
       if (cols.has('receipt_no') && receipt_no) {
         insertCols.push('receipt_no');
@@ -394,7 +394,7 @@ class PointsService {
                 }
                 if (cols.has('amount_paise')) {
                   bCols.push('amount_paise');
-                  bVals.push(amount * 100);
+                  bVals.push(Math.round((Number(amount) || 0) * 100));
                 }
 
                 const bPlaceholders = bVals.map((_, i) => `$${i + 1}`).join(', ');

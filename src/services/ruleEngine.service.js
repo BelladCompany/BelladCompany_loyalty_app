@@ -128,8 +128,8 @@ class RuleEngineService {
       throw new Error('Invalid point rule: denominator cannot be zero');
     }
 
-    const amt = BigInt(amount || 0);
-    const points = Number((amt * num) / den);
+    const amtPaise = BigInt(Math.round((Number(amount) || 0) * 100));
+    const points = Number((amtPaise * num) / (den * 100n));
 
     return {
       points,
