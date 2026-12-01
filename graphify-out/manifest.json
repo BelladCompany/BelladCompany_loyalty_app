@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "client/vercel.json": {
-    "mtime": 1793778051.8390996,
-    "seen": 1795419439.7517612,
-    "ast_hash": "e444a108a963c49cd970b23a42bc81a5",
+    "mtime": 1796120435.552432,
+    "seen": 1796120681.64579,
+    "ast_hash": "46a07fdc92b6d27d2b10de291ad957d9",
     "semantic_hash": ""
   },
   "client/vite.config.js": {
@@ -1788,9 +1788,9 @@
     "semantic_hash": ""
   },
   "vercel.json": {
-    "mtime": 1793778051.8947296,
-    "seen": 1795419439.7517612,
-    "ast_hash": "1e8c05ebcc94027244eaccb158bf7cec",
+    "mtime": 1796120425.5224085,
+    "seen": 1796120681.6997197,
+    "ast_hash": "edeb6823511c8e6b0475a2332c417f4d",
     "semantic_hash": ""
   },
   "AUDIT.md": {

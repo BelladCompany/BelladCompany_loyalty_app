@@ -22,7 +22,14 @@ BEGIN
   END IF;
 
   IF v_bangalore_branch_id IS NULL THEN
-    v_bangalore_branch_id := 15;
+    INSERT INTO branches (id, branch_id, name, branch_name, code, branch_city, tenant_id)
+    VALUES (15, 15, 'Tata Motors Bommasandra Bangalore', 'Tata Motors Bommasandra Bangalore', 'BLR-15', 'Bangalore', 'bellad_and_company')
+    ON CONFLICT DO NOTHING;
+
+    SELECT COALESCE(
+      (SELECT COALESCE(branch_id, id) FROM branches WHERE id = 15 OR branch_id = 15 LIMIT 1),
+      (SELECT COALESCE(branch_id, id) FROM branches WHERE tenant_id = 'bellad_and_company' LIMIT 1)
+    ) INTO v_bangalore_branch_id;
   END IF;
 
   -- 2. Seed manager_bangalore (Password: Manager@123)

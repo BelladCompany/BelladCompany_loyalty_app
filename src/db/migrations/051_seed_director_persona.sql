@@ -12,27 +12,45 @@ BEGIN
   END IF;
 END $$;
 
--- Seed director user: username 'director' (Password: Admin@123)
-INSERT INTO users (username, password_hash, role, branch_id, tenant_id)
-VALUES (
-  'director',
-  '$2a$10$vKCJPAiahRiL8.0l9XbB6.lKtmRq6NsoNxeos2XV8XURoKGV.3WDK',
-  'director',
-  (SELECT id FROM branches LIMIT 1),
-  'bellad_and_company'
-)
-ON CONFLICT (username) DO UPDATE 
-SET password_hash = EXCLUDED.password_hash, role = 'director', tenant_id = 'bellad_and_company';
+-- Seed director & agstya safely regardless of single-column vs composite unique constraint on users
+DO $$
+DECLARE
+  v_branch_id INTEGER;
+BEGIN
+  SELECT id INTO v_branch_id FROM branches LIMIT 1;
 
--- Also ensure username 'agstya' is recognized with role 'director' (Password: Admin@123)
-INSERT INTO users (username, password_hash, role, branch_id, tenant_id)
-VALUES (
-  'agstya',
-  '$2a$10$vKCJPAiahRiL8.0l9XbB6.lKtmRq6NsoNxeos2XV8XURoKGV.3WDK',
-  'director',
-  (SELECT id FROM branches LIMIT 1),
-  'bellad_and_company'
-)
-ON CONFLICT (username) DO UPDATE 
-SET password_hash = EXCLUDED.password_hash, role = 'director', tenant_id = 'bellad_and_company';
+  IF EXISTS (SELECT 1 FROM users WHERE LOWER(username) = 'director') THEN
+    UPDATE users
+    SET password_hash = '$2a$10$vKCJPAiahRiL8.0l9XbB6.lKtmRq6NsoNxeos2XV8XURoKGV.3WDK',
+        role = 'director',
+        tenant_id = 'bellad_and_company'
+    WHERE LOWER(username) = 'director';
+  ELSE
+    INSERT INTO users (username, password_hash, role, branch_id, tenant_id)
+    VALUES (
+      'director',
+      '$2a$10$vKCJPAiahRiL8.0l9XbB6.lKtmRq6NsoNxeos2XV8XURoKGV.3WDK',
+      'director',
+      v_branch_id,
+      'bellad_and_company'
+    );
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM users WHERE LOWER(username) = 'agstya') THEN
+    UPDATE users
+    SET password_hash = '$2a$10$vKCJPAiahRiL8.0l9XbB6.lKtmRq6NsoNxeos2XV8XURoKGV.3WDK',
+        role = 'director',
+        tenant_id = 'bellad_and_company'
+    WHERE LOWER(username) = 'agstya';
+  ELSE
+    INSERT INTO users (username, password_hash, role, branch_id, tenant_id)
+    VALUES (
+      'agstya',
+      '$2a$10$vKCJPAiahRiL8.0l9XbB6.lKtmRq6NsoNxeos2XV8XURoKGV.3WDK',
+      'director',
+      v_branch_id,
+      'bellad_and_company'
+    );
+  END IF;
+END $$;
 
