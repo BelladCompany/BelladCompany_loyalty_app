@@ -342,9 +342,9 @@
     "semantic_hash": ""
   },
   "client/src/screens/MasterRuleEditorScreen.jsx": {
-    "mtime": 1795416265.3208046,
-    "seen": 1795419439.7517612,
-    "ast_hash": "eb3ecbda0920f051fdee791cd00d4aef",
+    "mtime": 1796212298.380047,
+    "seen": 1796212457.5669618,
+    "ast_hash": "2983b6a334c65a8ca547b9eb2e2617cc",
     "semantic_hash": ""
   },
   "client/src/screens/PublicBalancePassScreen.jsx": {
@@ -378,9 +378,9 @@
     "semantic_hash": ""
   },
   "client/src/screens/StandaloneMasterEditorPortal.jsx": {
-    "mtime": 1795847781.636227,
-    "seen": 1795847824.2336025,
-    "ast_hash": "d822a144f96bf1b495aefac9ddd9d064",
+    "mtime": 1796212318.2394004,
+    "seen": 1796212457.5684307,
+    "ast_hash": "b465976261fdb881114f92d3cb75747c",
     "semantic_hash": ""
   },
   "client/src/screens/TenantManagementScreen.jsx": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "client/src/services/api.js": {
-    "mtime": 1795683617.681106,
-    "seen": 1795684733.9698315,
-    "ast_hash": "30e2f8a9a7c32571ba4f95aaf244ad15",
+    "mtime": 1796212239.4632108,
+    "seen": 1796212457.5689292,
+    "ast_hash": "ebcffab1765fde820ac6d9b8e8822885",
     "semantic_hash": ""
   },
   "client/tailwind.config.js": {
@@ -1206,9 +1206,9 @@
     "semantic_hash": ""
   },
   "src/controllers/masterEditor.controller.js": {
-    "mtime": 1795504158.3365157,
-    "seen": 1795504313.017008,
-    "ast_hash": "bac87ef7f93eaa42ad39a875eb058f0b",
+    "mtime": 1796212331.5599358,
+    "seen": 1796212457.6069868,
+    "ast_hash": "382cefa0a137100158f61910d4eb8308",
     "semantic_hash": ""
   },
   "src/controllers/notification.controller.js": {
@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "src/controllers/vehicle.controller.js": {
-    "mtime": 1788779756.0,
-    "seen": 1795419439.7517612,
-    "ast_hash": "2604629ca8d3a688510f469b1f63a578",
+    "mtime": 1796212207.2415261,
+    "seen": 1796212457.609237,
+    "ast_hash": "0f47cb33dde91ce5d81b2906ec03d5e3",
     "semantic_hash": ""
   },
   "src/cron/appsheet_pull_cron.js": {
@@ -1458,9 +1458,9 @@
     "semantic_hash": ""
   },
   "src/routes/masterEditor.routes.js": {
-    "mtime": 1795415849.284357,
-    "seen": 1795419439.7517612,
-    "ast_hash": "ad081936e1bca367f00a5bded66e8f56",
+    "mtime": 1796212230.9328957,
+    "seen": 1796212457.6173456,
+    "ast_hash": "6f8778f8bc2c785ed74362c30de422fe",
     "semantic_hash": ""
   },
   "src/routes/notification.routes.js": {
@@ -1536,9 +1536,9 @@
     "semantic_hash": ""
   },
   "src/services/appsheetPull.service.js": {
-    "mtime": 1793872306.4849236,
-    "seen": 1795419439.7517612,
-    "ast_hash": "f98749ef655e662051185d6937acf4ad",
+    "mtime": 1796212165.9326074,
+    "seen": 1796212457.6208012,
+    "ast_hash": "f0b9fb2de8f0c169c4c212add747fda9",
     "semantic_hash": ""
   },
   "src/services/appsheetSearch.service.js": {
@@ -1548,9 +1548,9 @@
     "semantic_hash": ""
   },
   "src/services/appsheetSyncEngine.service.js": {
-    "mtime": 1795089801.2484047,
-    "seen": 1795419439.7517612,
-    "ast_hash": "886250e5b85d6a9ff9e360988ef040c2",
+    "mtime": 1796212180.0400584,
+    "seen": 1796212457.621032,
+    "ast_hash": "481f2a88b98241e0ec63bfdaf5f457db",
     "semantic_hash": ""
   },
   "src/services/audit.service.js": {
@@ -1578,9 +1578,9 @@
     "semantic_hash": ""
   },
   "src/services/customer.service.js": {
-    "mtime": 1795419070.8016195,
-    "seen": 1795419439.7517612,
-    "ast_hash": "bd075920bc2554ad9eee3b387771aae4",
+    "mtime": 1796212201.6560247,
+    "seen": 1796212457.6219482,
+    "ast_hash": "943817b7473f21905c798350ecc1c173",
     "semantic_hash": ""
   },
   "src/services/director.service.js": {
@@ -1614,9 +1614,9 @@
     "semantic_hash": ""
   },
   "src/services/integration.service.js": {
-    "mtime": 1793774295.4895356,
-    "seen": 1795419439.7517612,
-    "ast_hash": "4ed47d9e06cdd26eae3ba0c2f3440f00",
+    "mtime": 1796212210.0632577,
+    "seen": 1796212457.6230197,
+    "ast_hash": "562044b5769332f22934d076f849b0ef",
     "semantic_hash": ""
   },
   "src/services/kyc.service.js": {
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "src/services/ruleEngine.service.js": {
-    "mtime": 1796122707.0033147,
-    "seen": 1796124678.3739028,
-    "ast_hash": "d29a05de8869af5d76930ac0a2193d39",
+    "mtime": 1796212212.7519593,
+    "seen": 1796212457.6273959,
+    "ast_hash": "e4ec7f5c3a094593a5fe38241164c529",
     "semantic_hash": ""
   },
   "src/services/search.service.js": {
@@ -1740,15 +1740,15 @@
     "semantic_hash": ""
   },
   "src/services/vehiclePointsEngine.service.js": {
-    "mtime": 1789725366.0,
-    "seen": 1795419439.7517612,
-    "ast_hash": "2c92c8d3c7d2e33408af47b63e1ce7ed",
+    "mtime": 1796212125.2545543,
+    "seen": 1796212457.628406,
+    "ast_hash": "243888410bce9b569d2aa6959850ee65",
     "semantic_hash": ""
   },
   "src/services/vehicleSalesPoints.service.js": {
-    "mtime": 1795088007.8226798,
-    "seen": 1795419439.7517612,
-    "ast_hash": "3590ce232b2d46b90bd322dc443a8e54",
+    "mtime": 1796212184.4833522,
+    "seen": 1796212457.6284096,
+    "ast_hash": "17936d8ea9c4919714021bb0313e9510",
     "semantic_hash": ""
   },
   "src/services/whatsapp/reltigrow.provider.js": {
@@ -2019,6 +2019,18 @@
     "mtime": 1796013622.599799,
     "seen": 1796015682.684611,
     "ast_hash": "38a1dac1f65c062aa9d116b6419a4bd1",
+    "semantic_hash": ""
+  },
+  "client/src/components/studio/VehicleGstMasterStudio.jsx": {
+    "mtime": 1796212289.3946369,
+    "seen": 1796212457.5606973,
+    "ast_hash": "2f9b9feb9fd12cd02348876bbb3d87db",
+    "semantic_hash": ""
+  },
+  "src/services/vehicleGst.service.js": {
+    "mtime": 1796212090.5788035,
+    "seen": 1796212457.6284008,
+    "ast_hash": "9a28ee483139403834cedd54731e29e6",
     "semantic_hash": ""
   },
   "client/package-lock.json": {

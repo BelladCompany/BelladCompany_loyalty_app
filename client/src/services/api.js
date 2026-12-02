@@ -956,6 +956,48 @@ export class ApiService {
     });
   }
 
+  // ─── Vehicle Model / Variant / Fuel Type GST Master (Pre-GST Ex-Showroom) ───
+  static async getVehicleGstRates(params = {}) {
+    const cleanParams = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    );
+    const qs = new URLSearchParams(cleanParams).toString();
+    return this.request(`/master-rules/vehicle-gst${qs ? `?${qs}` : ''}`);
+  }
+
+  static async saveVehicleGstRate(payload) {
+    if (payload?.id) {
+      return this.request(`/master-rules/vehicle-gst/${encodeURIComponent(payload.id)}`, {
+        method: 'PUT',
+        body: payload,
+      });
+    }
+    return this.request('/master-rules/vehicle-gst', {
+      method: 'POST',
+      body: payload,
+    });
+  }
+
+  static async deleteVehicleGstRate(id) {
+    return this.request(`/master-rules/vehicle-gst/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  static async syncVehicleGstFromVehicles() {
+    return this.request('/master-rules/vehicle-gst/sync-from-vehicles', {
+      method: 'POST',
+      body: {},
+    });
+  }
+
+  static async simulateVehicleGstPoints(payload) {
+    return this.request('/master-rules/vehicle-gst/simulate', {
+      method: 'POST',
+      body: payload,
+    });
+  }
+
   // ─── Live Policy Simulator (Testing dummy customer & all rules) ──────────────
   static async simulateMasterRule(payload) {
     return this.request('/master-rules/simulate', {

@@ -42,6 +42,15 @@ router.delete('/model-caps/:id', requireRole(['admin', 'super_admin', 'regional_
 router.get('/model-caps/resolve', MasterEditorController.resolveModelCap);
 router.post('/model-caps/simulate', MasterEditorController.simulateModelCap);
 
+// 3f. Vehicle Model / Variant / Fuel Type GST Master (Pre-GST Ex-Showroom Points Engine)
+router.get('/vehicle-gst', requireRole(['admin', 'super_admin', 'regional_admin', 'branch_manager', 'director']), MasterEditorController.listVehicleGstRates);
+router.post('/vehicle-gst', requireRole(['admin', 'super_admin', 'regional_admin', 'director']), MasterEditorController.saveVehicleGstRate);
+router.put('/vehicle-gst/:id', requireRole(['admin', 'super_admin', 'regional_admin', 'director']), MasterEditorController.saveVehicleGstRate);
+router.delete('/vehicle-gst/:id', requireRole(['admin', 'super_admin', 'regional_admin', 'director']), MasterEditorController.deleteVehicleGstRate);
+router.post('/vehicle-gst/sync-from-vehicles', requireRole(['admin', 'super_admin', 'regional_admin', 'director']), MasterEditorController.syncVehicleGstFromVehicles);
+router.get('/vehicle-gst/resolve', MasterEditorController.resolveVehicleGstRate);
+router.post('/vehicle-gst/simulate', MasterEditorController.simulateVehicleGstPoints);
+
 // 4. Rules listing & creation
 router.get('/', requireRole(['admin', 'super_admin', 'regional_admin', 'branch_manager']), MasterEditorController.listRules);
 router.post('/', requireRole(['admin', 'super_admin', 'regional_admin']), MasterEditorController.createRule);

@@ -2,6 +2,7 @@ require('dotenv').config();
 const { pool } = require('../config/db');
 const { hashIdentifier, encrypt, lastDigits } = require('../utils/crypto.util');
 const VehiclePointsEngine = require('./vehiclePointsEngine.service');
+const VehicleGstService = require('./vehicleGst.service');
 
 const APPSHEET_APP_ID = process.env.APPSHEET_APP_ID || '85112c57-b39f-4afc-b060-e02d6f0c62de';
 const APPSHEET_ACCESS_KEY = process.env.APPSHEET_ACCESS_KEY || 'V2-bBqbC-E7Azn-N1ZiX-0rP1U-VWziM-7N84O-F9LCE-1eYrY';
@@ -428,20 +429,31 @@ class AppSheetSyncEngine {
          SET customer_id = COALESCE(vehicles.customer_id, $1),
              model = COALESCE(model, $2),
              variant = COALESCE(variant, $3),
-             brand_name = COALESCE(brand_name, $4),
-             branch_name = COALESCE(branch_name, $5),
-             branch_address = COALESCE(branch_address, $6),
-             ex_showroom_price = CASE WHEN ex_showroom_price IS NULL OR ex_showroom_price = 0 THEN $7 ELSE ex_showroom_price END,
-             dms_invoice_number = COALESCE(dms_invoice_number, $8),
-             dms_invoice_date = COALESCE(dms_invoice_date, $9::varchar),
-             purchase_date = COALESCE(purchase_date, $10::date),
+             fuel_type = COALESCE(fuel_type, $4),
+             brand_name = COALESCE(brand_name, $5),
+             branch_name = COALESCE(branch_name, $6),
+             branch_address = COALESCE(branch_address, $7),
+             ex_showroom_price = CASE WHEN ex_showroom_price IS NULL OR ex_showroom_price = 0 THEN $8 ELSE ex_showroom_price END,
+             dms_invoice_number = COALESCE(dms_invoice_number, $9),
+             dms_invoice_date = COALESCE(dms_invoice_date, $10::varchar),
+             purchase_date = COALESCE(purchase_date, $11::date),
              updated_at = NOW()
-         WHERE vehicle_id = $11 AND tenant_id = $12;`,
+         WHERE vehicle_id = $12 AND tenant_id = $13;`,
         [
-          customerId, modelName, variantName, brandName, branchName, branchAddress,
+          customerId, modelName, variantName, fuelType, brandName, branchName, branchAddress,
           exShowroomPaise, dmsInvoiceNo, dmsInvoiceDate || parsedDate, parsedDate, existingVid, tenantId
         ]
       );
+      await VehicleGstService.ensureVehicleModelRegistered({
+        tenant_id: tenantId,
+        brand_name: brandName,
+        model: modelName,
+        variant: variantName,
+        fuel_type: fuelType,
+        branch_name: branchName,
+        branch_address: branchAddress,
+        source: 'appsheet_sync',
+      }, client);
       return existingVid;
     }
 
@@ -463,6 +475,17 @@ class AppSheetSyncEngine {
         dmsInvoiceNo, dmsInvoiceDate, salesConsultant, parsedDate, tenantId
       ]
     );
+
+    await VehicleGstService.ensureVehicleModelRegistered({
+      tenant_id: tenantId,
+      brand_name: brandName,
+      model: modelName,
+      variant: variantName,
+      fuel_type: fuelType,
+      branch_name: branchName,
+      branch_address: branchAddress,
+      source: 'appsheet_sync',
+    }, client);
 
     return insRes.rows[0].vehicle_id;
   }
@@ -531,11 +554,28 @@ class AppSheetSyncEngine {
       let isNewCredit = false;
 
       if (canAwardPoints) {
-        // 6. Calculate Vehicle Points via Engine
+        // 6. Calculate Vehicle Points via Engine (Pre-GST Net Ex-Showroom based on vehicle_gst_rates)
         const tcsAmount = VehiclePointsEngine.cleanNumber(row['TCS % Amount'] || row['TCS Amount'] || row['TCS'] || 0);
         const dealerDiscount = VehiclePointsEngine.cleanNumber(row['Dealer Cash Discount'] || row['Dealer Discount'] || row['Discount/FAIM'] || 0);
         const empsDiscount = VehiclePointsEngine.cleanNumber(row['EMPS Discount'] || row['EMPS'] || row['Other Discount Amount'] || 0);
         const oemOffers = VehiclePointsEngine.cleanNumber(row['OEM Offers Amount'] || row['OEM Offers Total Amount'] || row['Offers Amount'] || 0);
+
+        const rowBrandName = (row['Brand'] || '').trim() || null;
+        const rowModelName = (row['Model'] || 'Vehicle').trim();
+        const rowVariantName = (row['Variant'] || row['Varient'] || '').trim() || null;
+        const rowFuelType = (row['Fuel Type'] || row['Fuel'] || row['Engine Type'] || '').trim() || null;
+        const rowBranchName = (row['Branch'] || row['Branch Name'] || '').trim() || null;
+        const rowBranchAddress = (row['Branch Address'] || row['Branch Adress'] || '').trim() || null;
+
+        const gstInfo = await VehicleGstService.resolveGstRate({
+          tenant_id: tenantId,
+          brand_name: rowBrandName,
+          model: rowModelName,
+          variant: rowVariantName,
+          fuel_type: rowFuelType,
+          branch_name: rowBranchName,
+          branch_address: rowBranchAddress,
+        }, client);
 
         const calcResult = VehiclePointsEngine.calculatePoints(
           {
@@ -544,6 +584,9 @@ class AppSheetSyncEngine {
             dealer_cash_discount: dealerDiscount,
             emps_discount: empsDiscount,
             oem_offers_amount: oemOffers,
+            gst_percent: gstInfo.total_gst_percent,
+            cgst_percent: gstInfo.cgst_percent,
+            sgst_percent: gstInfo.sgst_percent,
           },
           0.01
         );
@@ -552,16 +595,17 @@ class AppSheetSyncEngine {
         const invoiceOrVin = (row['DMS Invoice Number'] || row['VIN Number'] || row['Chassis Number'] || vehicleId || '').trim();
         const sourceRef = invoiceOrVin ? `PR Done Sales Sync: ${orderId}-${invoiceOrVin}` : `PR Done Sales Sync: ${orderId}`;
 
-        // 6b. Record sale transaction with exact discount amounts for Customer 360 & Analytics
+        // 6b. Record sale transaction with exact discount & pre-GST amounts for Customer 360 & Analytics
         const orderRef = (orderId || '').trim();
         if (orderRef) {
           await client.query(
             `INSERT INTO sale_transactions (
                customer_id, vehicle_id, branch_id, ex_showroom_price_paise,
                tcs_amount_paise, dealer_cash_discount_paise, emps_discount_paise, oem_offers_amount_paise,
+               gst_percent, cgst_percent, sgst_percent, post_gst_net_ex_showroom_paise, pre_gst_net_ex_showroom_paise,
                is_invoice_finalized, points_calculated, source, reference_id, tenant_id, created_at, updated_at
              )
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, TRUE, 'appsheet_bot', $9, $10, NOW(), NOW())
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, TRUE, TRUE, 'appsheet_bot', $14, $15, NOW(), NOW())
              ON CONFLICT (tenant_id, reference_id)
              DO UPDATE SET
                vehicle_id = EXCLUDED.vehicle_id,
@@ -570,6 +614,11 @@ class AppSheetSyncEngine {
                dealer_cash_discount_paise = EXCLUDED.dealer_cash_discount_paise,
                emps_discount_paise = EXCLUDED.emps_discount_paise,
                oem_offers_amount_paise = EXCLUDED.oem_offers_amount_paise,
+               gst_percent = EXCLUDED.gst_percent,
+               cgst_percent = EXCLUDED.cgst_percent,
+               sgst_percent = EXCLUDED.sgst_percent,
+               post_gst_net_ex_showroom_paise = EXCLUDED.post_gst_net_ex_showroom_paise,
+               pre_gst_net_ex_showroom_paise = EXCLUDED.pre_gst_net_ex_showroom_paise,
                updated_at = NOW();`,
             [
               customerId,
@@ -580,6 +629,11 @@ class AppSheetSyncEngine {
               Math.round(dealerDiscount * 100),
               Math.round(empsDiscount * 100),
               Math.round(oemOffers * 100),
+              gstInfo.total_gst_percent,
+              gstInfo.cgst_percent,
+              gstInfo.sgst_percent,
+              Math.round((calcResult.post_gst_net_ex_showroom_price || 0) * 100),
+              Math.round((calcResult.pre_gst_net_ex_showroom_price || 0) * 100),
               orderRef,
               tenantId,
             ]
@@ -715,6 +769,13 @@ class AppSheetSyncEngine {
         erroredCount++;
         errors.push({ orderId, error: rowErr.message || rowErr });
       }
+    }
+
+    // Ensure any newly discovered vehicle models/variants/fuel types are mapped in vehicle_gst_rates
+    try {
+      await VehicleGstService.syncFromVehiclesTable(tenantId);
+    } catch (gstSyncErr) {
+      console.warn('[AppSheetSyncEngine GST Table Sync Warning]:', gstSyncErr.message || gstSyncErr);
     }
 
     // Record sync in appsheet_pull_log

@@ -628,6 +628,15 @@ class IntegrationService {
           [customerId, reg, vehicle_model || 'Vehicle', tenant_id]
         );
         vehicleId = insertVeh.rows[0].vehicle_id;
+
+        if (vehicle_model) {
+          const VehicleGstService = require('./vehicleGst.service');
+          await VehicleGstService.ensureVehicleModelRegistered({
+            tenant_id,
+            model: vehicle_model,
+            source: 'registration',
+          });
+        }
       }
     }
 

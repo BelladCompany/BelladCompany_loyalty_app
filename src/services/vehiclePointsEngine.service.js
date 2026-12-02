@@ -133,11 +133,25 @@ class VehiclePointsEngine {
     }
 
     const totalDiscountAmount = dealerDisc + empsDisc + oemOffers + additionalDiscountsTotal;
-    const netExShowroomPrice = Math.max(0, exShowroom - totalDiscountAmount);
+    const netExShowroomPostGst = Math.max(0, exShowroom - totalDiscountAmount);
 
-    // SAFEGUARD: If total_discount_amount > 0, net_ex_showroom_price must never equal ex_showroom_price
-    if (totalDiscountAmount > 0 && netExShowroomPrice === exShowroom) {
-      console.warn(`⚠️ [VehiclePointsEngine Safeguard Alert] total_discount_amount (${totalDiscountAmount}) > 0 but net_ex_showroom_price (${netExShowroomPrice}) equals gross ex_showroom_price (${exShowroom})!`);
+    // Optional Pre-GST deduction (when vehicle GST % is supplied from vehicle_gst_rates)
+    const cgstPercent = Math.max(0, this.cleanNumber(rawInvoiceData?.cgst_percent));
+    const sgstPercent = Math.max(0, this.cleanNumber(rawInvoiceData?.sgst_percent));
+    const explicitGst = rawInvoiceData?.gst_percent != null
+      ? Math.max(0, this.cleanNumber(rawInvoiceData.gst_percent))
+      : Math.max(0, cgstPercent + sgstPercent);
+
+    const netExShowroomPrice = explicitGst > 0
+      ? Number((netExShowroomPostGst / (1 + explicitGst / 100)).toFixed(2))
+      : netExShowroomPostGst;
+    const gstAmountDeducted = explicitGst > 0
+      ? Number((netExShowroomPostGst - netExShowroomPrice).toFixed(2))
+      : 0;
+
+    // SAFEGUARD: If total_discount_amount > 0, post-GST net price must never equal gross ex_showroom_price
+    if (totalDiscountAmount > 0 && netExShowroomPostGst === exShowroom) {
+      console.warn(`⚠️ [VehiclePointsEngine Safeguard Alert] total_discount_amount (${totalDiscountAmount}) > 0 but net_ex_showroom_price (${netExShowroomPostGst}) equals gross ex_showroom_price (${exShowroom})!`);
     }
 
     const pointsBase = netExShowroomPrice;
@@ -167,11 +181,21 @@ class VehiclePointsEngine {
       breakdownParts.push(`− ${addDisc.discount_name} ${this.formatRupees(addDisc.amount)}`);
     }
 
-    const reasonText = `Vehicle purchase — ${breakdownParts.join(' ')} = ${this.formatRupees(netExShowroomPrice)} → +${points.toLocaleString('en-IN')} pts`;
+    const gstSummary = explicitGst > 0
+      ? ` = ${this.formatRupees(netExShowroomPostGst)} (Post-GST) − ${explicitGst}% GST (${cgstPercent}% CGST + ${sgstPercent}% SGST) = ${this.formatRupees(netExShowroomPrice)} (Pre-GST)`
+      : ` = ${this.formatRupees(netExShowroomPrice)}`;
+
+    const reasonText = `Vehicle purchase — ${breakdownParts.join(' ')}${gstSummary} → +${points.toLocaleString('en-IN')} pts`;
 
     return {
       points_base: netExShowroomPrice,
       net_ex_showroom_price: netExShowroomPrice,
+      post_gst_net_ex_showroom_price: netExShowroomPostGst,
+      pre_gst_net_ex_showroom_price: netExShowroomPrice,
+      gst_percent: explicitGst,
+      cgst_percent: cgstPercent,
+      sgst_percent: sgstPercent,
+      gst_amount_deducted: gstAmountDeducted,
       points,
       rate,
       total_discount_amount: totalDiscountAmount,

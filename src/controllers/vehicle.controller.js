@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const VehicleGstService = require('../services/vehicleGst.service');
 
 // DB NOTE: vehicles.id -> vehicle_id, vin -> chassis_no, and registration_number no longer
 // exists as a column at all. We keep accepting `registration_number` and `vin` on the API
@@ -42,6 +43,24 @@ class VehicleController {
                    chassis_no AS vin, model, tenant_id, created_at, updated_at;`,
         [customer_id, brand_id || null, chassisNo, model || null, tenantId]
       );
+
+      // Auto-register newly added vehicle model/variant/fuel into vehicle_gst_rates
+      if (model) {
+        let brandName = req.body.brand_name || '';
+        if (!brandName && brand_id) {
+          const bRes = await pool.query(`SELECT brand_name FROM brands WHERE brand_id = $1 LIMIT 1;`, [brand_id]);
+          brandName = bRes.rows[0]?.brand_name || '';
+        }
+        await VehicleGstService.ensureVehicleModelRegistered({
+          tenant_id: tenantId,
+          brand_name: brandName,
+          model,
+          variant: req.body.variant || '',
+          fuel_type: req.body.fuel_type || '',
+          state: req.body.state || '',
+          source: 'registration',
+        });
+      }
 
       res.status(201).json({
         status: 'success',

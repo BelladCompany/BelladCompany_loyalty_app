@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import RulesStudio from '../components/studio/RulesStudio';
 import StandaloneMasterEditorPortal from './StandaloneMasterEditorPortal';
 import ModelRedemptionCapStudio from '../components/studio/ModelRedemptionCapStudio';
-import { ArrowLeft, Sparkles, Sliders, Percent } from 'lucide-react';
+import VehicleGstMasterStudio from '../components/studio/VehicleGstMasterStudio';
+import { ArrowLeft, Sparkles, Sliders, Percent, Car } from 'lucide-react';
 
 export default function MasterRuleEditorScreen({ user, onTabChange }) {
-  const [viewMode, setViewMode] = useState('model_caps'); // 'model_caps' | 'studio' | 'legacy'
+  const [viewMode, setViewMode] = useState('model_caps'); // 'model_caps' | 'vehicle_gst' | 'studio' | 'legacy'
 
   return (
     <div className="relative min-h-screen bg-slate-950">
@@ -34,6 +35,17 @@ export default function MasterRuleEditorScreen({ user, onTabChange }) {
             >
               <Percent className="w-3 h-3" />
               <span>Model % Caps &amp; Dynamic Calculator</span>
+            </button>
+            <button
+              onClick={() => setViewMode('vehicle_gst')}
+              className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                viewMode === 'vehicle_gst'
+                  ? 'bg-teal-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Car className="w-3 h-3" />
+              <span>Vehicle GST Rates (Pre-GST)</span>
             </button>
             <button
               onClick={() => setViewMode('studio')}
@@ -68,6 +80,10 @@ export default function MasterRuleEditorScreen({ user, onTabChange }) {
       {viewMode === 'model_caps' ? (
         <div className="p-4 sm:p-8 max-w-7xl mx-auto">
           <ModelRedemptionCapStudio tenantId={user?.tenant_id || 'bellad_and_company'} user={user} />
+        </div>
+      ) : viewMode === 'vehicle_gst' ? (
+        <div className="p-4 sm:p-8 max-w-7xl mx-auto bg-slate-50 min-h-screen">
+          <VehicleGstMasterStudio tenantId={user?.tenant_id || 'bellad_and_company'} />
         </div>
       ) : viewMode === 'studio' ? (
         <RulesStudio user={user} tenantId={user?.tenant_id || 'bellad_and_company'} />

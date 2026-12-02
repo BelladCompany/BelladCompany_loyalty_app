@@ -3,6 +3,7 @@ const { pool } = require('../config/db');
 const TransactionService = require('./transaction.service');
 const CustomerService = require('./customer.service');
 const VehiclePointsEngine = require('./vehiclePointsEngine.service');
+const VehicleGstService = require('./vehicleGst.service');
 const { hashIdentifier } = require('../utils/crypto.util');
 
 const APPSHEET_APP_ID = process.env.APPSHEET_APP_ID || '85112c57-b39f-4afc-b060-e02d6f0c62de';
@@ -200,6 +201,7 @@ class AppSheetPullService {
 
     const model = (row['Model'] || row['Variant'] || 'Vehicle').trim();
     const variant = (row['Variant'] || row['Varient'] || '').trim();
+    const fuelType = (row['Fuel Type'] || row['Fuel'] || row['Engine Type'] || '').trim();
     const brandName = (row['Brand'] || '').trim();
     const firmName = (row['Firm'] || row['Firm Name'] || '').trim();
     const branchName = (row['Branch'] || row['Branch Name'] || '').trim();
@@ -247,31 +249,53 @@ class AppSheetPullService {
           await client.query(
             `UPDATE vehicles
              SET ex_showroom_price = $1,
-                 dms_invoice_number = COALESCE(dms_invoice_number, $2),
-                 dms_invoice_date = COALESCE(dms_invoice_date, $3::date),
+                 fuel_type = COALESCE(fuel_type, NULLIF($2, '')),
+                 dms_invoice_number = COALESCE(dms_invoice_number, $3),
+                 dms_invoice_date = COALESCE(dms_invoice_date, $4::date),
                  updated_at = NOW()
-             WHERE vehicle_id = $4 AND tenant_id = $5;`,
-            [exShowroomPaise, dmsInvoiceNo || null, invoiceDateVal, existingVid, tenantId]
+             WHERE vehicle_id = $5 AND tenant_id = $6;`,
+            [exShowroomPaise, fuelType, dmsInvoiceNo || null, invoiceDateVal, existingVid, tenantId]
           );
         }
+        await VehicleGstService.ensureVehicleModelRegistered({
+          tenant_id: tenantId,
+          brand_name: brandName,
+          model,
+          variant,
+          fuel_type: fuelType,
+          branch_name: branchName,
+          branch_address: branchAddress,
+          source: 'appsheet_sync',
+        }, client);
         return existingVid;
       }
 
       // Insert vehicle record with purchase_date set from dms_invoice_date
       const insRes = await client.query(
         `INSERT INTO vehicles (
-           customer_id, chassis_no, vin, registration_number, model, variant, brand_name, firm_name,
+           customer_id, chassis_no, vin, registration_number, model, variant, fuel_type, brand_name, firm_name,
            branch_name, branch_address, dms_invoice_number, dms_invoice_date, sales_consultant, ex_showroom_price,
            purchase_date, redemption_eligible_at, redemption_expires_at, tenant_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::date, $13, $14,
-                 $12::date,
-                 CASE WHEN $12::date IS NOT NULL THEN ($12::date + INTERVAL '12 months')::TIMESTAMPTZ ELSE NULL END,
-                 CASE WHEN $12::date IS NOT NULL THEN ($12::date + INTERVAL '24 months')::TIMESTAMPTZ ELSE NULL END,
-                 $15)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::date, $14, $15,
+                 $13::date,
+                 CASE WHEN $13::date IS NOT NULL THEN ($13::date + INTERVAL '12 months')::TIMESTAMPTZ ELSE NULL END,
+                 CASE WHEN $13::date IS NOT NULL THEN ($13::date + INTERVAL '24 months')::TIMESTAMPTZ ELSE NULL END,
+                 $16)
          RETURNING vehicle_id;`,
-        [customerId, chassis, vin || chassis, regNo, model, variant, brandName, firmName, branchName, branchAddress, dmsInvoiceNo, invoiceDateVal, salesConsultant, exShowroomPaise, tenantId]
+        [customerId, chassis, vin || chassis, regNo, model, variant, fuelType || null, brandName, firmName, branchName, branchAddress, dmsInvoiceNo, invoiceDateVal, salesConsultant, exShowroomPaise, tenantId]
       );
+
+      await VehicleGstService.ensureVehicleModelRegistered({
+        tenant_id: tenantId,
+        brand_name: brandName,
+        model,
+        variant,
+        fuel_type: fuelType,
+        branch_name: branchName,
+        branch_address: branchAddress,
+        source: 'appsheet_sync',
+      }, client);
 
       return insRes.rows[0].vehicle_id;
     } finally {

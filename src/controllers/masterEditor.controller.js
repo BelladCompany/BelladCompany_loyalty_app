@@ -1,6 +1,8 @@
 const { pool } = require('../config/db');
 const MasterRuleEngineService = require('../services/masterRuleEngine.service');
 const ModelRedemptionCapService = require('../services/modelRedemptionCap.service');
+const VehicleGstService = require('../services/vehicleGst.service');
+const VehiclePointsEngine = require('../services/vehiclePointsEngine.service');
 
 class MasterEditorController {
   /**
@@ -1604,6 +1606,199 @@ class MasterEditorController {
       });
     } catch (error) {
       console.error('Error simulating model redemption cap:', error);
+      return res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  /**
+   * 3f. Vehicle Model / Variant / Fuel Type GST Master & Pre-GST Points Simulator
+   */
+  static async listVehicleGstRates(req, res) {
+    try {
+      const tenant_id = req.tenantId || req.user?.tenant_id || 'bellad_and_company';
+      const { brand, fuel_type, gst_slab, state, search, limit, offset } = req.query;
+
+      let result = await VehicleGstService.listRates({
+        tenant_id,
+        brand,
+        fuel_type,
+        gst_slab,
+        state,
+        search,
+        limit,
+        offset,
+      });
+
+      // Auto-populate on first open if table is empty for this tenant
+      if ((result.stats?.total_rows || 0) === 0 && !brand && !fuel_type && !gst_slab && !search) {
+        await VehicleGstService.syncFromVehiclesTable(tenant_id);
+        result = await VehicleGstService.listRates({
+          tenant_id,
+          brand,
+          fuel_type,
+          gst_slab,
+          state,
+          search,
+          limit,
+          offset,
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: result.rows,
+        total: result.total,
+        stats: result.stats,
+        brands: result.brands,
+      });
+    } catch (error) {
+      console.error('Error listing vehicle GST rates:', error);
+      return res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  static async saveVehicleGstRate(req, res) {
+    try {
+      const tenant_id = req.tenantId || req.user?.tenant_id || 'bellad_and_company';
+      const rowId = req.params?.id || req.body?.id || null;
+      const updated_by = req.user?.username || req.user?.role || 'Admin';
+
+      const saved = await VehicleGstService.saveRate({
+        ...req.body,
+        id: rowId ? Number(rowId) : null,
+        tenant_id,
+        updated_by,
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: saved,
+        message: `GST saved for ${saved.brand_name || 'Vehicle'} ${saved.model}${saved.variant ? ` (${saved.variant})` : ''}: ${saved.total_gst_percent}% GST (${saved.cgst_percent}% CGST + ${saved.sgst_percent}% SGST).`,
+      });
+    } catch (error) {
+      console.error('Error saving vehicle GST rate:', error);
+      return res.status(400).json({ success: false, error: error.message });
+    }
+  }
+
+  static async deleteVehicleGstRate(req, res) {
+    try {
+      const tenant_id = req.tenantId || req.user?.tenant_id || 'bellad_and_company';
+      const { id } = req.params;
+
+      const deleted = await VehicleGstService.deleteRate(id, tenant_id);
+
+      return res.status(200).json({
+        success: true,
+        data: deleted,
+        message: `Removed GST entry for ${deleted.brand_name} ${deleted.model}.`,
+      });
+    } catch (error) {
+      console.error('Error deleting vehicle GST rate:', error);
+      return res.status(400).json({ success: false, error: error.message });
+    }
+  }
+
+  static async syncVehicleGstFromVehicles(req, res) {
+    try {
+      const tenant_id = req.tenantId || req.user?.tenant_id || 'bellad_and_company';
+      const syncResult = await VehicleGstService.syncFromVehiclesTable(tenant_id);
+
+      return res.status(200).json({
+        success: true,
+        data: syncResult,
+        message: `Synced AppSheet vehicles into GST Master: ${syncResult.inserted_from_vehicles} new vehicle combinations added (${syncResult.total_distinct_scanned} distinct combos scanned).`,
+      });
+    } catch (error) {
+      console.error('Error syncing vehicle GST rates from vehicles:', error);
+      return res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  static async resolveVehicleGstRate(req, res) {
+    try {
+      const tenant_id = req.tenantId || req.user?.tenant_id || 'bellad_and_company';
+      const { brand_name, model, variant, fuel_type, state } = req.query;
+
+      const resolved = await VehicleGstService.resolveGstRate({
+        tenant_id,
+        brand_name,
+        model,
+        variant,
+        fuel_type,
+        state,
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: resolved,
+      });
+    } catch (error) {
+      console.error('Error resolving vehicle GST rate:', error);
+      return res.status(500).json({ success: false, error: error.message });
+    }
+  }
+
+  static async simulateVehicleGstPoints(req, res) {
+    try {
+      const tenant_id = req.tenantId || req.user?.tenant_id || 'bellad_and_company';
+      const {
+        brand_name = '',
+        model = '',
+        variant = '',
+        fuel_type = '',
+        state = 'Karnataka',
+        ex_showroom_price = 0,
+        dealer_cash_discount = 0,
+        emps_discount = 0,
+        oem_offers_amount = 0,
+        cgst_percent,
+        sgst_percent,
+      } = req.body;
+
+      let resolvedGst;
+      if (cgst_percent != null && sgst_percent != null) {
+        const cgst = Number(cgst_percent) || 0;
+        const sgst = Number(sgst_percent) || 0;
+        resolvedGst = {
+          cgst_percent: cgst,
+          sgst_percent: sgst,
+          total_gst_percent: Number((cgst + sgst).toFixed(2)),
+          source: 'custom_input',
+        };
+      } else {
+        resolvedGst = await VehicleGstService.resolveGstRate({
+          tenant_id,
+          brand_name,
+          model,
+          variant,
+          fuel_type,
+          state,
+        });
+      }
+
+      const calc = VehiclePointsEngine.calculatePoints(
+        {
+          ex_showroom_price,
+          dealer_cash_discount,
+          emps_discount,
+          oem_offers_amount,
+          gst_percent: resolvedGst.total_gst_percent,
+          cgst_percent: resolvedGst.cgst_percent,
+          sgst_percent: resolvedGst.sgst_percent,
+        },
+        0.01
+      );
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          ...calc,
+          gst_resolution_source: resolvedGst.source,
+        },
+      });
+    } catch (error) {
+      console.error('Error simulating vehicle Pre-GST points:', error);
       return res.status(500).json({ success: false, error: error.message });
     }
   }

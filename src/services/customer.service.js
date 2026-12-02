@@ -3,6 +3,8 @@ const { encrypt, decrypt, hashIdentifier, lastDigits } = require('../utils/crypt
 const TransactionService = require('./transaction.service');
 const bcrypt = require('bcryptjs');
 const NotificationService = require('./notification.service');
+const VehicleGstService = require('./vehicleGst.service');
+const VehiclePointsEngine = require('./vehiclePointsEngine.service');
 
 class CustomerService {
   /**
@@ -323,6 +325,18 @@ class CustomerService {
           ]
         );
         vehicleRow = vehRes.rows[0];
+
+        // Ensure newly registered vehicle model/variant/fuel is tracked in vehicle_gst_rates
+        await VehicleGstService.ensureVehicleModelRegistered({
+          tenant_id,
+          brand_name: vehicle.brand_name || null,
+          model: vehicle.model || null,
+          variant: vehicle.variant || null,
+          fuel_type: vehicle.fuel_type || null,
+          branch_name: vehicle.branch_name || null,
+          vehicle_city: vehicle.vehicle_city || null,
+          source: 'registration',
+        }, client);
       }
 
       // 4. Record vehicle sales points automatically ONLY IF award_auto_sales_points is true AND purchase_date >= 2026-04-01
@@ -334,10 +348,26 @@ class CustomerService {
 
       if (award_auto_sales_points && !isPurchasePriorToProgram) {
         if (vehicleRow && vehicleRow.ex_showroom_price) {
-          const exRupees = Math.floor(Number(vehicleRow.ex_showroom_price) / 100);
-          const totalDiscounts = Number(vehicle.dealer_cash_discount || 0) + Number(vehicle.emps_discount || 0) + Number(vehicle.oem_offers_amount || 0);
-          const netExRupees = Math.max(0, exRupees - totalDiscounts);
-          calculatedSalesPoints = Math.floor(netExRupees / 100); // 1 point per ₹100 net ex-showroom price (after discounts)
+          const exRupees = Number(vehicleRow.ex_showroom_price) / 100;
+          const gstInfo = await VehicleGstService.resolveGstRate({
+            tenant_id,
+            brand_name: vehicle.brand_name || null,
+            model: vehicle.model || null,
+            variant: vehicle.variant || null,
+            fuel_type: vehicle.fuel_type || null,
+            branch_name: vehicle.branch_name || null,
+            vehicle_city: vehicle.vehicle_city || null,
+          }, client);
+          const calcRes = VehiclePointsEngine.calculatePoints({
+            ex_showroom_price: exRupees,
+            dealer_cash_discount: vehicle.dealer_cash_discount || 0,
+            emps_discount: vehicle.emps_discount || 0,
+            oem_offers_amount: vehicle.oem_offers_amount || 0,
+            gst_percent: gstInfo.total_gst_percent,
+            cgst_percent: gstInfo.cgst_percent,
+            sgst_percent: gstInfo.sgst_percent,
+          }, 0.01);
+          calculatedSalesPoints = calcRes.points; // 1 point per ₹100 pre-GST net ex-showroom price
         } else if (vehicle) {
           const is2W = vehicle.vehicle_type === '2W' || /ather|hero|vida|scooter|bike|2w/i.test(vehicle.model || '');
           calculatedSalesPoints = is2W ? 1250 : 10000;

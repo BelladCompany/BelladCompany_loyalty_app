@@ -57,6 +57,7 @@ import {
 import ApiService from '../services/api';
 import CampaignScreen from './CampaignScreen';
 import ModelRedemptionCapStudio from '../components/studio/ModelRedemptionCapStudio';
+import VehicleGstMasterStudio from '../components/studio/VehicleGstMasterStudio';
 
 /**
  * Standard Dealerships / Tenants Catalog
@@ -117,6 +118,7 @@ const NAV_GROUPS = [
     icon: Calculator,
     items: [
       { id: 'points_formulas', label: 'Points Gain Formula Studio', icon: Calculator },
+      { id: 'vehicle_gst_master', label: 'Vehicle Model GST Master (Pre-GST)', icon: Car, badge: 'New', isSpecial: true },
       { id: 'model_redemption_caps', label: 'Model Redemption % Caps & Calculator', icon: SlidersHorizontal, badge: 'Active', isSpecial: true },
       { id: 'director_audit', label: 'Approvals & Audit Register', icon: FileText, countKey: 'audit' },
       { id: 'simulator_test', label: 'Live Policy Simulator', icon: Play, isSpecial: true },
@@ -1473,6 +1475,11 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
             <ModelRedemptionCapStudio tenantId={selectedTenant} user={user} />
           )}
 
+          {/* ── VIEW: VEHICLE MODEL / VARIANT / FUEL GST MASTER (PRE-GST POINTS) ── */}
+          {activeCategory === 'vehicle_gst_master' && (
+            <VehicleGstMasterStudio tenantId={selectedTenant} />
+          )}
+
           {/* ── VIEW 3: POINTS GAIN FORMULA STUDIO (All 6 Core Channels) ── */}
           {activeCategory === 'points_formulas' && (
             <div className="space-y-5">
@@ -2236,7 +2243,7 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
 
           {/* ── VIEW: PROMOTIONAL CAMPAIGN ADD-ONS (V2) (Default & Primary View) ── */}
           {(activeCategory === 'campaign_addons' ||
-            (!['model_redemption_caps', 'points_formulas', 'director_audit', 'user_access_matrix', 'simulator_test', 'dealer_overview', 'tier_slabs'].includes(activeCategory))) && (
+            (!['model_redemption_caps', 'vehicle_gst_master', 'points_formulas', 'director_audit', 'user_access_matrix', 'simulator_test', 'dealer_overview', 'tier_slabs'].includes(activeCategory))) && (
             <CampaignScreen user={user} />
           )}
         </main>

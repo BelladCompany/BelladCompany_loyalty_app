@@ -1,17 +1,17 @@
-# Graph Report - final-loyaly-app-nov  (2026-12-01)
+# Graph Report - final-loyaly-app-nov  (2026-12-02)
 
 ## Corpus Check
-- 413 files · ~353,481 words
+- 416 files · ~361,482 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 17 file(s) not represented in the graph (top: (none) 9, .example 2, .pptx 2)
 
 ## Summary
-- 2402 nodes · 4615 edges · 153 communities (110 shown, 43 thin omitted)
+- 2430 nodes · 4688 edges · 160 communities (111 shown, 49 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 80 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5aa961fe`
+- Built from commit: `0b0cbbde`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -43,7 +43,7 @@
 - app.js
 - CampaignEngineService
 - RealBooksService
-- .syncTransaction
+- .getCustomerById
 - SYSTEM AUDIT & ARCHITECTURE SPECIFICATION (PHASE 0 - REVISED & EXPANDED)
 - data
 - CustomerService
@@ -52,12 +52,12 @@
 - GiftEngineService
 - customer.service.js
 - MasterEditorController
-- redemption.service.js
+- giftEngine.service.js
 - Bellad & Co. Dealership Loyalty & Rewards Platform
 - services
 - StandaloneMasterEditorPortal
 - ui/index.js
-- KycController
+- VehicleGstService
 - ports
 - ports
 - AddReceiptModal
@@ -76,7 +76,7 @@
 - env.js
 - labels
 - SearchService
-- AppSheetSyncEngine
+- ExcelOrderImportService
 - appsheet.routes.js
 - containers
 - initContainers
@@ -108,13 +108,13 @@
 - template
 - livenessProbe
 - readinessProbe
-- PlatformLedgerService
+- test-doc-fixes.js
 - app.js
 - Loyalty App — Audit Brief for Claude Code
 - BranchController
 - RealBooksSegmentResolver
-- RaiseCorrectionModal.jsx
-- integration.routes.js
+- PortalDashboardScreen
+- redemption.service.js
 - fix-login.js
 - strategy
 - BrandController
@@ -127,8 +127,8 @@
 - appsheet.js
 - ref_path
 - CashierInviteService
-- search.routes.js
-- .getCustomerById
+- CorrectionsQueue.jsx
+- CustomerPortalController
 - PublicOffersScreen.jsx
 - run-migration-019.js
 - sync-columns.js
@@ -137,40 +137,47 @@
 - compare-counts.js
 - SaaS Loyalty App Builder: Implementation Progress
 - export_all_tables_json.js
-- check-migrations.js
+- test-correction-flow.js
 - ReferralService
-- _tmp_schema.js
+- director.routes.js
 - deploy.sh script
 - ref_fs
 - backfill_sale_transactions.js
-- RulesStudio
+- VehicleGstMasterStudio
 - kyc.routes.js
 - App
 - whatsapp.provider.js
-- CampaignScreen
-- .getVehicleRedemptionStatus
+- CorrectionsQueue
+- .redeemPoints
 - MasterRuleEngineService
 - test-api.js
-- reltigrow.provider.js
+- AppSheetPullService
 - uploadCorrectionProof.js
-- test-integration-endpoints.js
-- offer.routes.js
+- firewall.js
+- 6. Dependency Audit & Upgrade Policy (A4 Output)
 - create-full-db-backup.js
-- EarnPointsModal
-- probe_realbooks_api.js
-- run-migration-017.js
+- AppSheetSyncEngine
+- AppSheetController
+- auth.controller.js
 - NotificationController
+- AppSheetSearchService
+- PublicReferralLeadScreen
+- TenantManagementScreen
+- copy-data.js
+- run_migration_074.js
+- repair_all_purchase_dates.js
+- update-purchase-dates.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `ApiService` - 201 edges
-2. `{ Pool }` - 108 edges
-3. `react` - 57 edges
-4. `lucide-react` - 48 edges
-5. `App()` - 34 edges
-6. `express` - 33 edges
-7. `MasterEditorController` - 30 edges
-8. `authenticateToken()` - 29 edges
-9. `NotificationService` - 28 edges
+1. `ApiService` - 208 edges
+2. `{ Pool }` - 102 edges
+3. `react` - 58 edges
+4. `lucide-react` - 49 edges
+5. `MasterEditorController` - 36 edges
+6. `App()` - 34 edges
+7. `express` - 33 edges
+8. `StandaloneMasterEditorPortal()` - 28 edges
+9. `authenticateToken()` - 28 edges
 10. `ReferralService` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -182,8 +189,8 @@
   RUNBOOK.md → src/cron/gift_expiry_cron.js
 - `7.1 `SidebarLayout`` --references--> `SidebarLayout()`  [INFERRED]
   DESIGN_SYSTEM.md → client/src/components/layout/SidebarLayout.jsx
-- `7.3 `Input`` --references--> `Input()`  [INFERRED]
-  DESIGN_SYSTEM.md → client/src/components/ui/Input.jsx
+- `3. Complete Page & Screen Directory` --references--> `PortalDashboardScreen()`  [INFERRED]
+  PROJECT_COMPLETE_ARCHITECTURE_AND_LOGIC_GUIDE.md → client/src/components/portal/PortalDashboardScreen.jsx
 
 ## Import Cycles
 - 2-file cycle: `src/services/customer.service.js -> src/services/notification.service.js -> src/services/customer.service.js`
@@ -199,23 +206,31 @@
 - 5-file cycle: `src/services/appsheetPull.service.js -> src/services/transaction.service.js -> src/services/points.service.js -> src/services/notification.service.js -> src/services/customer.service.js -> src/services/appsheetPull.service.js`
 - 5-file cycle: `src/services/appsheetPull.service.js -> src/services/transaction.service.js -> src/services/referral.service.js -> src/services/notification.service.js -> src/services/customer.service.js -> src/services/appsheetPull.service.js`
 
-## Communities (153 total, 43 thin omitted)
+## Communities (160 total, 49 thin omitted)
 
 ### Community 0 - "ApiService"
 Cohesion: 0.05
-Nodes (4): PortalDashboardScreen(), SendGiftModal(), ReferralsScreen(), ApiService
+Nodes (4): RulesStudio(), CampaignScreen(), ReferralsScreen(), ApiService
 
 ### Community 1 - "db.js"
 Cohesion: 0.04
-Nodes (13): bcrypt, parseDateRobust(), runRepair(), parseDmsDate(), updatePurchaseDates(), bcrypt, isLocalOrContainer, isRemoteDb (+5 more)
+Nodes (11): bcrypt, DUMMY_MODELS, runTests(), assert, bcrypt, isLocalOrContainer, isRemoteDb, { Pool } (+3 more)
 
 ### Community 2 - "react"
-Cohesion: 0.13
-Nodes (15): CARD_THEMES, PRESET_AMOUNTS, BRAND_MODELS_MAP, DICTIONARY, STATUS_BADGES, DEALERSHIPS, TEST_CUSTOMERS, DEALERSHIPS (+7 more)
+Cohesion: 0.11
+Nodes (15): BRAND_MODELS_MAP, DICTIONARY, EMPTY_FORM, PRESET_SLABS, ToastContext, ToastProvider(), STATUS_BADGES, DEALERSHIPS (+7 more)
 
 ### Community 3 - "invoiceV2.controller.js"
 Cohesion: 0.10
 Nodes (38): advisorUpload(), deleteAdvisorQueueItem(), fs, getAdvisorQueue(), getAdvisorQueueItem(), getAdvisorQueuePdf(), getCustomerSpareParts(), getInvoiceDetails() (+30 more)
+
+### Community 4 - "d_kavya_k_bellad_p_devops_apps_loyalty_loyalty_backup_src_final_loyaly_app_nov_src_config_db_pool"
+Cohesion: 0.09
+Nodes (3): crypto, RuleEngineService, CANONICAL_BASELINE_MODELS
+
+### Community 5 - "IntegrationController"
+Cohesion: 0.10
+Nodes (3): IntegrationController, crypto, IntegrationService
 
 ### Community 6 - "environment"
 Cohesion: 0.04
@@ -226,8 +241,8 @@ Cohesion: 0.07
 Nodes (23): crypto, PlatformRulesController, express, router, calculateNetSalesBasePaise(), evaluateRules(), EXCLUDED_CATEGORIES, isExcludedCategory() (+15 more)
 
 ### Community 8 - "DirectorCommandCenter.jsx"
-Cohesion: 0.23
-Nodes (11): SidebarLayout(), INITIAL_MONTHLY_OFFERS, LedgerRow, PassSkeleton(), TIER_BENEFITS_DATA, APP_VERSIONS, getAppVersion(), isFeatureEnabled() (+3 more)
+Cohesion: 0.18
+Nodes (13): SidebarLayout(), INITIAL_MONTHLY_OFFERS, LedgerRow, PassSkeleton(), TIER_BENEFITS_DATA, CARD_THEMES, PRESET_AMOUNTS, APP_VERSIONS (+5 more)
 
 ### Community 9 - "containers"
 Cohesion: 0.05
@@ -254,24 +269,24 @@ Cohesion: 0.05
 Nodes (35): 1.1 Action Colors, 1.2 Surface Colors, 1.3 Text (Ink) Colors, 1.4 Sidebar Colors, 1. Color Palette — Light Theme Only, 2.1 Scale, 2. Typography, 3. Spacing Scale (+27 more)
 
 ### Community 15 - "rateLimiter.js"
-Cohesion: 0.08
-Nodes (27): appsheetIpRequestCounts, giftCardRateLimiter(), giftCardRequestCounts, globalApiRateLimiter(), globalApiRequestCounts, ipRequestCounts, loginIpRequestCounts, otpRequestCounts (+19 more)
+Cohesion: 0.06
+Nodes (37): express, appsheetIpRequestCounts, giftCardRateLimiter(), giftCardRequestCounts, globalApiRateLimiter(), globalApiRequestCounts, ipRequestCounts, loginIpRequestCounts (+29 more)
 
 ### Community 17 - "PDF Invoice Parts Capture & RealBooks Ledger Push Engine"
 Cohesion: 0.09
 Nodes (21): 1. Executive Summary & Objective, 2. End-to-End System Architecture, 3.1 Data Fields Extracted from Invoice PDFs, 3.2 Preventing Floating-Point Rounding Errors (`Paise` Integer Math), 3.3 Database Schema Implementation, 3. Stage A: PDF Data Capture & Database Storage, 4.1 RealBooks API Standards & Authentication, 4.2 Dynamic Segment Routing (`CID` and `SEGID`) (+13 more)
 
 ### Community 18 - "package.json"
-Cohesion: 0.08
-Nodes (30): author, dependencies, bcryptjs@^2.4.3, cors@^2.8.5, dotenv@^16.4.5, express@^4.19.2, helmet@^7.1.0, morgan@^1.10.0 (+22 more)
+Cohesion: 0.09
+Nodes (29): author, dependencies, bcryptjs@^2.4.3, cors@^2.8.5, dotenv@^16.4.5, express@^4.19.2, helmet@^7.1.0, morgan@^1.10.0 (+21 more)
 
 ### Community 19 - "GPS & Geolocation-Based Offer Engine"
 Cohesion: 0.11
 Nodes (17): 1. Executive Summary & Purpose, 2. Technology Stack & Architectural Decisions, 3. How the Location is Fetched (Step-by-Step), 4.1 Why Simple Pythagorean Distance Fails, 4.2 The Haversine Great-Circle Formulation, 4.3 Production Code Implementation, 4. Mathematical Logic: The Haversine Formula, 5. Bellad Territory Hubs & Centroid Geofences (+9 more)
 
 ### Community 20 - "VehiclePointsEngine"
-Cohesion: 0.09
-Nodes (12): main(), assert, fixAndVerify(), recalculateAllVehicleSales(), assert, assert, runVerification(), TransactionController (+4 more)
+Cohesion: 0.24
+Nodes (4): recalculateAllVehicleSales(), runVerification(), VehiclePointsEngine, VehicleSalesPointsService
 
 ### Community 21 - "containers"
 Cohesion: 0.07
@@ -282,28 +297,28 @@ Cohesion: 0.07
 Nodes (27): cert-manager.io/cluster-issuer, kubernetes.io/ingress.class, nginx.ingress.kubernetes.io/proxy-body-size, nginx.ingress.kubernetes.io/proxy-read-timeout, nginx.ingress.kubernetes.io/proxy-send-timeout, nginx.ingress.kubernetes.io/ssl-redirect, nginx.ingress.kubernetes.io/websocket-services, apiVersion (+19 more)
 
 ### Community 23 - "scopeBranchAccess"
-Cohesion: 0.14
-Nodes (9): testPhase6Reports(), DirectorController, ReportController, isAdminOrDirector(), scopeBranchAccess(), express, router, DirectorService (+1 more)
+Cohesion: 0.20
+Nodes (7): testPhase6Reports(), ReportController, isAdminOrDirector(), scopeBranchAccess(), express, router, ReportService
 
 ### Community 24 - "app.js"
-Cohesion: 0.12
-Nodes (18): express, authenticateToken(), publicBalanceRateLimiter(), requireRole(), uploadCorrectionProof, express, router, express (+10 more)
+Cohesion: 0.15
+Nodes (12): authenticateToken(), requireRole(), uploadCorrectionProof, express, router, express, router, express (+4 more)
 
 ### Community 25 - "CampaignEngineService"
-Cohesion: 0.16
-Nodes (5): DUMMY_MODELS, seed(), runCampaignSuite(), CampaignController, CampaignEngineService
+Cohesion: 0.19
+Nodes (4): seed(), runCampaignSuite(), CampaignController, CampaignEngineService
 
 ### Community 26 - "RealBooksService"
-Cohesion: 0.18
-Nodes (4): runTests(), runTests(), verifyAll(), RealBooksService
+Cohesion: 0.15
+Nodes (4): 8.1 Queue Implementation Analysis, runTests(), runTests(), RealBooksService
 
-### Community 27 - ".syncTransaction"
+### Community 27 - ".getCustomerById"
 Cohesion: 0.12
-Nodes (5): 3. Exhaustive Loophole & Security Vulnerability Audit (LOOP-01 to LOOP-25), testPhase2(), PointsController, PointsService, RuleEngineService
+Nodes (7): 3. Exhaustive Loophole & Security Vulnerability Audit (LOOP-01 to LOOP-25), testPhase2(), testPhase4ReferralSlabs(), PointsController, TransactionController, PointsService, TransactionService
 
 ### Community 28 - "SYSTEM AUDIT & ARCHITECTURE SPECIFICATION (PHASE 0 - REVISED & EXPANDED)"
-Cohesion: 0.08
-Nodes (25): 10.1 Frontend Screens (18 Screens), 10.2 Backend API Routes (21 Route Modules), 10. Existing Features Inventory (18 Screens & 21 API Route Modules), 11.1 How Vehicle Redemption Expiry Works Today (`redemption_eligibility.service.js:201`), 11.2 Step-by-Step Timeline Example, 11. Redemption Expiry Reset Mechanics & Step-by-Step Business Verification Example, 1. System Overview & Technology Stack, 2. Exhaustive Hardcoded Business Values & Config Mapping (+17 more)
+Cohesion: 0.11
+Nodes (17): 10.1 Frontend Screens (18 Screens), 10.2 Backend API Routes (21 Route Modules), 10. Existing Features Inventory (18 Screens & 21 API Route Modules), 11.1 How Vehicle Redemption Expiry Works Today (`redemption_eligibility.service.js:201`), 11.2 Step-by-Step Timeline Example, 11. Redemption Expiry Reset Mechanics & Step-by-Step Business Verification Example, 1. System Overview & Technology Stack, 2. Exhaustive Hardcoded Business Values & Config Mapping (+9 more)
 
 ### Community 29 - "data"
 Cohesion: 0.08
@@ -311,7 +326,7 @@ Nodes (23): apiVersion, data, DB_SSL, DEFAULT_TENANT_ID, ENABLE_DEBUG_OTP, FRONT
 
 ### Community 30 - "CustomerService"
 Cohesion: 0.08
-Nodes (14): 8.1 Queue Implementation Analysis, CustomerController, bcrypt, jwt, express, ipRateLimitStore, router, AuditLogService (+6 more)
+Nodes (14): bcryptjs, testGetCustomer(), bcrypt, testReferralFlow(), runTest(), CustomerController, bcrypt, jwt (+6 more)
 
 ### Community 31 - "NetworkPolicy database-isolation-policy"
 Cohesion: 0.11
@@ -322,20 +337,20 @@ Cohesion: 0.09
 Nodes (22): 10. Provisioning, Privacy & Aadhaar Compliance (Fixing B14, B15, LOOP-25), 11.1 Golden Test Suite & Baseline Capture (B17), 11.2 Phased Rollout Schedule (B16), 11. Testing, Rollout & Phased Timeline (Fixing B16, B17), 12. Business Decisions Summary Table (Section C), 1.1 Complete Rule Categories & Constant Mapping Table (Fixing B1), 1.2 Comprehensive Schema SQL Definition (Fixing B2, B3, B4, B7, B8), 1. Complete Schema Changes & Migration Strategy (Fixing B1, B2, B3, B4, B7, B8) (+14 more)
 
 ### Community 33 - "GiftEngineService"
-Cohesion: 0.17
+Cohesion: 0.16
 Nodes (3): runTests(), GiftController, GiftEngineService
 
 ### Community 34 - "customer.service.js"
-Cohesion: 0.14
-Nodes (15): fetchAppSheetPRDoneRows(), parseDmsDate(), wipeAndSync(), seedRahulSharma(), bcrypt, seed(), xlsx, crypto (+7 more)
+Cohesion: 0.20
+Nodes (12): fetchAppSheetPRDoneRows(), parseDmsDate(), wipeAndSync(), seedRahulSharma(), bcrypt, seed(), xlsx, crypto (+4 more)
 
-### Community 36 - "redemption.service.js"
-Cohesion: 0.07
-Nodes (18): bcryptjs, bcrypt, fs, path, assert, bcrypt, testPhase3Kyc(), testDatabaseTransaction() (+10 more)
+### Community 36 - "giftEngine.service.js"
+Cohesion: 0.15
+Nodes (8): bcrypt, testPhase3Kyc(), KycController, AuditLogService, crypto, bcrypt, KycService, decrypt()
 
 ### Community 37 - "Bellad & Co. Dealership Loyalty & Rewards Platform"
-Cohesion: 0.10
-Nodes (20): 1. Executive Summary & Core Philosophy, 1. Multi-Tenant Isolation, 1. Points Earning Engine (`points.service.js` & `masterRuleEngine.service.js`), 2. Points Redemption Workflow (`redemption.service.js`), 2. Role-Based Access Control (RBAC), 2. System Architecture & Tech Stack, 3. Gift Card & Voucher System (`giftCard.service.js` & `giftEngine.service.js`), 4. Deep Dive: Core Business Logic & Workflows (+12 more)
+Cohesion: 0.09
+Nodes (21): 1. Executive Summary & Core Philosophy, 1. Multi-Tenant Isolation, 1. Points Earning Engine (`points.service.js` & `masterRuleEngine.service.js`), 2. Points Redemption Workflow (`redemption.service.js`), 2. Role-Based Access Control (RBAC), 2. System Architecture & Tech Stack, 3. Complete Page & Screen Directory, 3. Gift Card & Voucher System (`giftCard.service.js` & `giftEngine.service.js`) (+13 more)
 
 ### Community 38 - "services"
 Cohesion: 0.09
@@ -347,7 +362,7 @@ Nodes (3): LoyaltyAppBuilder(), StandaloneMasterEditorPortal(), UserManagementSc
 
 ### Community 40 - "ui/index.js"
 Cohesion: 0.15
-Nodes (21): RequestKycModal(), Button(), ConfirmationModal(), CopyButton(), CustomerSummaryCard(), DataTable(), StatCard(), StatusBadge() (+13 more)
+Nodes (22): RaiseCorrectionModal(), EligibilityBanner(), RedemptionModal(), RequestKycModal(), Button(), ConfirmationModal(), DataTable(), Input() (+14 more)
 
 ### Community 42 - "ports"
 Cohesion: 0.11
@@ -358,8 +373,8 @@ Cohesion: 0.11
 Nodes (18): apiVersion, kind, app, app.kubernetes.io/component, app.kubernetes.io/name, metadata, labels, name (+10 more)
 
 ### Community 44 - "AddReceiptModal"
-Cohesion: 0.11
-Nodes (6): CorrectionsQueue(), AddReceiptModal(), Customer360View(), ViewCorrectionModal(), AdvisorInvoiceUploadScreen(), CorrectionsQueueScreen()
+Cohesion: 0.14
+Nodes (3): AddReceiptModal(), EarnPointsModal(), AdvisorInvoiceUploadScreen()
 
 ### Community 45 - "CorrectionService"
 Cohesion: 0.17
@@ -370,8 +385,8 @@ Cohesion: 0.29
 Nodes (9): BranchNetworkChart(), DistributionPieChart(), CORE_DEPARTMENT_KEYS, DEPARTMENT_CONFIG, DirectorCommandCenter(), formatInr(), formatPoints(), formatPointsParts() (+1 more)
 
 ### Community 49 - "pg"
-Cohesion: 0.12
-Nodes (10): { Client }, c, { Client }, c, { Client }, { Client }, SKIP, pg (+2 more)
+Cohesion: 0.10
+Nodes (13): { Client }, c, { Client }, c, { Client }, c, { Client }, pg@^8.12.0 (+5 more)
 
 ### Community 50 - "RealBooks Integration Explained Simply: Complete Non-Technical Guide"
 Cohesion: 0.12
@@ -386,15 +401,15 @@ Cohesion: 0.13
 Nodes (14): 1. High-Level Kubernetes Topology, 1. Horizontal Pod Autoscaling (HPA), 2. Manifest Inventory (`k8s/` Directory), 2. Switching to Managed Cloud Database (AWS RDS / Cloud SQL), 3. Step-by-Step Deployment Instructions, 3. Zero-Downtime Rolling Updates, 4. Scaling & Production Best Practices, 5. Useful Troubleshooting Commands (+6 more)
 
 ### Community 53 - "src/index.js"
-Cohesion: 0.27
-Nodes (7): startAppSheetPullCron(), runGiftExpiryWorker(), startGiftExpiryCron(), fs, path, runMigrations(), server
+Cohesion: 0.26
+Nodes (8): startAppSheetPullCron(), runGiftExpiryWorker(), startGiftExpiryCron(), startRedemptionStatusCron(), fs, path, runMigrations(), server
 
 ### Community 54 - "auth.js"
-Cohesion: 0.12
-Nodes (14): jsonwebtoken@^9.0.2, jsonwebtoken, AuthController, bcrypt, crypto, jwt, invalidateSessionCache(), jwt (+6 more)
+Cohesion: 0.17
+Nodes (9): AuthController, invalidateSessionCache(), jwt, sessionCache, loginRateLimiter(), express, router, loginSchema (+1 more)
 
 ### Community 55 - "publicBalance.service.js"
-Cohesion: 0.26
+Cohesion: 0.25
 Nodes (4): testPhase5PublicBalance(), PublicBalanceController, crypto, PublicBalanceService
 
 ### Community 56 - "containers"
@@ -402,20 +417,16 @@ Cohesion: 0.15
 Nodes (13): command, envFrom, image, imagePullPolicy, lifecycle, name, ports, resources (+5 more)
 
 ### Community 57 - "env.js"
-Cohesion: 0.23
-Nodes (3): crypto, env, crypto
+Cohesion: 0.17
+Nodes (5): assert, jwt, crypto, env, GoogleSheetsService
 
 ### Community 58 - "labels"
 Cohesion: 0.23
 Nodes (12): StatefulSet postgres, app, app.kubernetes.io/component, app.kubernetes.io/name, labels, name, namespace, metadata (+4 more)
 
 ### Community 59 - "SearchService"
-Cohesion: 0.30
-Nodes (4): testSearchSpeed(), verify(), SearchController, SearchService
-
-### Community 60 - "AppSheetSyncEngine"
-Cohesion: 0.15
-Nodes (4): AppSheetController, ImportController, AppSheetSyncEngine, ExcelOrderImportService
+Cohesion: 0.22
+Nodes (6): assert, fixAndVerify(), testSearchSpeed(), verify(), SearchController, SearchService
 
 ### Community 61 - "appsheet.routes.js"
 Cohesion: 0.29
@@ -442,8 +453,8 @@ Cohesion: 0.40
 Nodes (4): baselineMigrations(), fs, path, { Pool }
 
 ### Community 67 - "RedemptionEligibilityService"
-Cohesion: 0.31
-Nodes (3): runRedemptionStatusCron(), startRedemptionStatusCron(), RedemptionEligibilityService
+Cohesion: 0.33
+Nodes (3): verify(), runRedemptionStatusCron(), RedemptionEligibilityService
 
 ### Community 68 - "import.routes.js"
 Cohesion: 0.11
@@ -470,12 +481,8 @@ Cohesion: 0.22
 Nodes (8): apiVersion, commonLabels, app.kubernetes.io/managed-by, app.kubernetes.io/name, app.kubernetes.io/part-of, kind, namespace, resources
 
 ### Community 75 - "CashierDashboard.jsx"
-Cohesion: 0.13
-Nodes (5): CATEGORIES, formatInr(), GST_SLABS, LogBadge(), MessageLogModal()
-
-### Community 76 - "TenantController"
-Cohesion: 0.23
-Nodes (4): TenantController, express, router, TenantService
+Cohesion: 0.15
+Nodes (5): LogBadge(), MessageLogModal(), EnrollmentScreen(), cleanBase, rawApiBase
 
 ### Community 77 - "PersistentVolumeClaim postgres-pvc"
 Cohesion: 0.29
@@ -484,10 +491,6 @@ Nodes (6): PersistentVolumeClaim postgres-pvc, Service postgres-service, apiVers
 ### Community 78 - "Skeleton.jsx"
 Cohesion: 0.47
 Nodes (8): ShimmerBar(), Skeleton(), SkeletonCard(), SkeletonCustomerProfile(), SkeletonKycQueue(), SkeletonLine(), SkeletonStatCard(), SkeletonTable()
-
-### Community 81 - "ErrorBoundary"
-Cohesion: 0.18
-Nodes (3): ErrorBoundary, ToastContext, ToastProvider()
 
 ### Community 82 - "Project Context: Multi-Tenant Loyalty App Builder Platform (SaaS)"
 Cohesion: 0.29
@@ -521,25 +524,21 @@ Nodes (6): livenessProbe, failureThreshold, httpGet, initialDelaySeconds, period
 Cohesion: 0.33
 Nodes (6): readinessProbe, failureThreshold, httpGet, initialDelaySeconds, periodSeconds, timeoutSeconds
 
-### Community 92 - "PlatformLedgerService"
-Cohesion: 0.36
-Nodes (3): PlatformLedgerService, assert, runLedgerTests()
+### Community 92 - "test-doc-fixes.js"
+Cohesion: 0.14
+Nodes (6): PlatformLedgerService, assert, runLedgerTests(), assert, assert, runRegressionSuite()
 
 ### Community 93 - "app.js"
-Cohesion: 0.07
-Nodes (26): assert, jwt, allowedOrigins, app, clientDistPath, cors, corsOptions, defaultOrigins (+18 more)
+Cohesion: 0.09
+Nodes (18): allowedOrigins, clientDistPath, cors, corsOptions, defaultOrigins, envCorsOrigins, envFrontendUrl, express (+10 more)
 
 ### Community 94 - "Loyalty App — Audit Brief for Claude Code"
 Cohesion: 0.33
 Nodes (5): Known confirmed bug (reproduce first), Loyalty App — Audit Brief for Claude Code, Output format, Requirements checklist to verify, Your task
 
-### Community 97 - "RaiseCorrectionModal.jsx"
-Cohesion: 0.48
-Nodes (4): RaiseCorrectionModal(), EligibilityBanner(), RedemptionModal(), Input()
-
-### Community 98 - "integration.routes.js"
-Cohesion: 0.47
-Nodes (4): authenticateApiKey(), requireScope(), express, router
+### Community 98 - "redemption.service.js"
+Cohesion: 0.16
+Nodes (7): authenticateApiKey(), requireScope(), express, router, crypto, bcrypt, crypto
 
 ### Community 99 - "fix-login.js"
 Cohesion: 0.40
@@ -577,87 +576,99 @@ Nodes (3): extractCustomerPrDetails(), fetchAppSheetPRDoneRows(), main()
 Cohesion: 0.18
 Nodes (5): fs, path, fs, path, path
 
-### Community 111 - "search.routes.js"
-Cohesion: 0.40
-Nodes (4): searchRateLimiter(), express, router, searchSchema
+### Community 110 - "CashierInviteService"
+Cohesion: 0.32
+Nodes (3): bcrypt, CashierInviteService, crypto
 
-### Community 112 - ".getCustomerById"
-Cohesion: 0.18
-Nodes (3): testGetCustomer(), AppSheetSearchService, TierService
+### Community 111 - "CorrectionsQueue.jsx"
+Cohesion: 0.22
+Nodes (6): CATEGORIES, formatInr(), GST_SLABS, CopyButton(), CustomerSummaryCard(), 7.6 `CustomerSummaryCard`
 
 ### Community 113 - "PublicOffersScreen.jsx"
 Cohesion: 0.19
 Nodes (11): ALL_DEALERSHIP_BRANCHES, ALL_DEALERSHIP_BRANDS, BRAND_ICONS, PublicOffersScreen(), BELLAD_CITY_HUBS, calculateHaversineDistanceKm(), getCachedUserCity(), isLocationPromptDismissed() (+3 more)
 
 ### Community 116 - "fetch-sheet.js"
-Cohesion: 0.20
-Nodes (8): fetchUrl(), fs, https, run(), https, options, origin, req
+Cohesion: 0.15
+Nodes (11): fetchUrl(), fs, https, run(), https, options, origin, req (+3 more)
+
+### Community 121 - "test-correction-flow.js"
+Cohesion: 0.22
+Nodes (4): bcrypt, fs, path, path
 
 ### Community 122 - "ReferralService"
-Cohesion: 0.07
-Nodes (6): testPhase4ReferralSlabs(), runTest(), testReferralWhatsAppFlow(), CustomerPortalController, ReferralController, ReferralService
+Cohesion: 0.09
+Nodes (3): testReferralWhatsAppFlow(), ReferralController, ReferralService
+
+### Community 123 - "director.routes.js"
+Cohesion: 0.25
+Nodes (4): DirectorController, express, router, DirectorService
 
 ### Community 134 - "ref_fs"
 Cohesion: 0.18
 Nodes (5): fs, path, fs, path, fs
 
-### Community 136 - "RulesStudio"
-Cohesion: 0.17
-Nodes (3): ModelRedemptionCapStudio(), RulesStudio(), MasterRuleEditorScreen()
+### Community 136 - "VehicleGstMasterStudio"
+Cohesion: 0.18
+Nodes (3): ModelRedemptionCapStudio(), VehicleGstMasterStudio(), MasterRuleEditorScreen()
 
 ### Community 137 - "kyc.routes.js"
 Cohesion: 0.18
 Nodes (9): kycRateLimiter(), fs, multer, path, storage, uploadDir, uploadKycProof, express (+1 more)
 
 ### Community 138 - "App"
-Cohesion: 0.08
-Nodes (10): App(), EnrollmentScreen(), CustomerPortalScreen(), GiftCardsScreen(), PublicBalancePassScreen(), PublicGiftClaimScreen(), PublicReferralLeadScreen(), ReportsScreen() (+2 more)
+Cohesion: 0.11
+Nodes (7): App(), CustomerPortalScreen(), GiftCardsScreen(), LoginScreen(), PublicBalancePassScreen(), PublicGiftClaimScreen(), ReportsScreen()
 
 ### Community 139 - "whatsapp.provider.js"
-Cohesion: 0.28
-Nodes (3): 🛠️ Tech Stack & Key Rules, BaseWhatsAppProvider, MockWhatsAppProvider
+Cohesion: 0.15
+Nodes (7): 🛠️ Tech Stack & Key Rules, http, https, normalizeToE164India(), ReltigrowWhatsAppProvider, BaseWhatsAppProvider, MockWhatsAppProvider
+
+### Community 140 - "CorrectionsQueue"
+Cohesion: 0.22
+Nodes (4): CorrectionsQueue(), Customer360View(), ViewCorrectionModal(), CorrectionsQueueScreen()
+
+### Community 141 - ".redeemPoints"
+Cohesion: 0.19
+Nodes (3): testDatabaseTransaction(), RedemptionController, RedemptionService
 
 ### Community 143 - "test-api.js"
-Cohesion: 0.28
-Nodes (6): http, makeRequest(), runTests(), http, makeRequest(), runSessionTest()
-
-### Community 144 - "reltigrow.provider.js"
-Cohesion: 0.32
-Nodes (4): http, https, normalizeToE164India(), ReltigrowWhatsAppProvider
+Cohesion: 0.18
+Nodes (11): http, makeRequest(), http, run(), startServer(), stopServer(), testEndpoint(), http (+3 more)
 
 ### Community 145 - "uploadCorrectionProof.js"
 Cohesion: 0.29
 Nodes (5): fs, multer, path, storage, uploadDir
 
-### Community 146 - "test-integration-endpoints.js"
-Cohesion: 0.53
-Nodes (5): http, run(), startServer(), stopServer(), testEndpoint()
+### Community 146 - "firewall.js"
+Cohesion: 0.25
+Nodes (8): COMMAND_INJECTION_PATTERNS, crypto, firewallMiddleware(), FORBIDDEN_KEYS, inspectValue(), PATH_TRAVERSAL_PATTERNS, SQLI_PATTERNS, XSS_PATTERNS
 
-### Community 147 - "offer.routes.js"
-Cohesion: 0.40
-Nodes (3): express, router, STAFF_ROLES
+### Community 147 - "6. Dependency Audit & Upgrade Policy (A4 Output)"
+Cohesion: 0.25
+Nodes (8): 6.1 Literal `npm audit` Raw Command Output, 6.2 Literal `npm outdated` Raw Command Output, 6.3 Mandatory Dependency Upgrade Policy, 6. Dependency Audit & Upgrade Policy (A4 Output), Backend (`package.json`) `npm audit`:, Backend (`package.json`) `npm outdated`:, Frontend (`client/package.json`) `npm audit`:, Frontend (`client/package.json`) `npm outdated`:
 
-### Community 150 - "probe_realbooks_api.js"
-Cohesion: 0.67
-Nodes (3): https, run(), testEndpoint()
+### Community 151 - "auth.controller.js"
+Cohesion: 0.33
+Nodes (5): jsonwebtoken@^9.0.2, jsonwebtoken, bcrypt, crypto, jwt
 
 ## Knowledge Gaps
-- **43 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **49 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Automobile Dealership Group Loyalty Program - Backend & POS Counter` connect `Automobile Dealership Loyalty Program — Design System` to `whatsapp.provider.js`?**
-  _High betweenness centrality (0.231) - this node is a cross-community bridge._
+  _High betweenness centrality (0.200) - this node is a cross-community bridge._
 - **Should `ApiService` be split into smaller, more focused modules?**
-  _Cohesion score 0.052160493827160495 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.050774526678141134 - nodes in this community are weakly interconnected._
 - **Why does `🛠️ Tech Stack & Key Rules` connect `whatsapp.provider.js` to `Automobile Dealership Loyalty Program — Design System`?**
-  _High betweenness centrality (0.230) - this node is a cross-community bridge._
+  _High betweenness centrality (0.197) - this node is a cross-community bridge._
 - **Should `db.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.035854341736694675 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03878930355568616 - nodes in this community are weakly interconnected._
 - **Why does `Automobile Dealership Loyalty Program — Design System` connect `Automobile Dealership Loyalty Program — Design System` to `ui/index.js`?**
-  _High betweenness centrality (0.223) - this node is a cross-community bridge._
+  _High betweenness centrality (0.191) - this node is a cross-community bridge._
 - **Should `react` be split into smaller, more focused modules?**
-  _Cohesion score 0.1282051282051282 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1064102564102564 - nodes in this community are weakly interconnected._
 - **Should `invoiceV2.controller.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09615384615384616 - nodes in this community are weakly interconnected._

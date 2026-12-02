@@ -89,7 +89,25 @@ class RuleEngineService {
 
     if (activeCategory === 'sale' && invoice_data && invoice_data.ex_showroom_price != null) {
       const rateConfig = ruleVersion ? ruleVersion.formula_config : { multiplier_numerator: 1, multiplier_denominator: 100 };
-      const calcResult = VehiclePointsEngine.calculatePoints(invoice_data, rateConfig);
+      let effectiveInvoiceData = invoice_data;
+      if (invoice_data.gst_percent == null && (invoice_data.model || invoice_data.brand_name)) {
+        const VehicleGstService = require('./vehicleGst.service');
+        const gstInfo = await VehicleGstService.resolveGstRate({
+          tenant_id,
+          brand_name: invoice_data.brand_name || '',
+          model: invoice_data.model || '',
+          variant: invoice_data.variant || '',
+          fuel_type: invoice_data.fuel_type || '',
+          state: invoice_data.state || '',
+        }, client);
+        effectiveInvoiceData = {
+          ...invoice_data,
+          gst_percent: gstInfo.total_gst_percent,
+          cgst_percent: gstInfo.cgst_percent,
+          sgst_percent: gstInfo.sgst_percent,
+        };
+      }
+      const calcResult = VehiclePointsEngine.calculatePoints(effectiveInvoiceData, rateConfig);
       return {
         points: calcResult.points,
         points_base: calcResult.points_base,

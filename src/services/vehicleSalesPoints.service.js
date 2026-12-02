@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const VehiclePointsEngine = require('./vehiclePointsEngine.service');
+const VehicleGstService = require('./vehicleGst.service');
 const NotificationService = require('./notification.service');
 const AuditLogService = require('./audit.service');
 
@@ -110,7 +111,45 @@ class VehicleSalesPointsService {
       // RULE 6: Read rate dynamically from point_rules config table scoped per tenant
       const rateConfig = await this.getTenantRate(tenantId, client);
 
-      // FORMULA & RULES: Calculate points via pure calculation engine
+      // Lookup vehicle model/variant/fuel/branch info BEFORE points calculation so Pre-GST is applied accurately
+      let vehicleType = 'ALL';
+      let brandName = saleData.brand_name || 'ALL';
+      let modelName = saleData.model || 'ALL';
+      let variantName = saleData.variant || '';
+      let fuelType = saleData.fuel_type || '';
+      let branchAddress = saleData.branch_address || '';
+      let branchName = saleData.branch_name || '';
+
+      if (vehicle_id) {
+        const vInfo = await client.query(
+          `SELECT v.vehicle_type, v.model, v.variant, v.fuel_type, v.branch_address, v.branch_name,
+                  COALESCE(v.brand_name, b.brand_name) AS brand_name
+           FROM vehicles v LEFT JOIN brands b ON b.brand_id = v.brand_id
+           WHERE v.vehicle_id = $1 AND v.tenant_id = $2;`,
+          [vehicle_id, tenantId]
+        );
+        if (vInfo.rows.length > 0) {
+          vehicleType = vInfo.rows[0].vehicle_type || 'ALL';
+          brandName = vInfo.rows[0].brand_name || brandName;
+          modelName = vInfo.rows[0].model || modelName;
+          variantName = vInfo.rows[0].variant || variantName;
+          fuelType = vInfo.rows[0].fuel_type || fuelType;
+          branchAddress = vInfo.rows[0].branch_address || branchAddress;
+          branchName = vInfo.rows[0].branch_name || branchName;
+        }
+      }
+
+      const gstInfo = await VehicleGstService.resolveGstRate({
+        tenant_id: tenantId,
+        brand_name: brandName === 'ALL' ? '' : brandName,
+        model: modelName === 'ALL' ? '' : modelName,
+        variant: variantName,
+        fuel_type: fuelType,
+        branch_name: branchName,
+        branch_address: branchAddress,
+      }, client);
+
+      // FORMULA & RULES: Calculate points via pure calculation engine on Pre-GST Net Ex-Showroom Price
       const calcResult = VehiclePointsEngine.calculatePoints(
         {
           ex_showroom_price,
@@ -119,28 +158,12 @@ class VehicleSalesPointsService {
           emps_discount,
           oem_offers_amount,
           additional_discounts,
+          gst_percent: gstInfo.total_gst_percent,
+          cgst_percent: gstInfo.cgst_percent,
+          sgst_percent: gstInfo.sgst_percent,
         },
         rateConfig
       );
-
-      // Check Master Policy Engine for model-specific sales rules
-      let vehicleType = 'ALL';
-      let brandName = 'ALL';
-      let modelName = 'ALL';
-
-      if (vehicle_id) {
-        const vInfo = await client.query(
-          `SELECT v.vehicle_type, v.model, COALESCE(v.brand_name, b.brand_name) AS brand_name
-           FROM vehicles v LEFT JOIN brands b ON b.brand_id = v.brand_id
-           WHERE v.vehicle_id = $1 AND v.tenant_id = $2;`,
-          [vehicle_id, tenantId]
-        );
-        if (vInfo.rows.length > 0) {
-          vehicleType = vInfo.rows[0].vehicle_type || 'ALL';
-          brandName = vInfo.rows[0].brand_name || 'ALL';
-          modelName = vInfo.rows[0].model || 'ALL';
-        }
-      }
 
       const MasterRuleEngineService = require('./masterRuleEngine.service');
       const matchedMasterRule = await MasterRuleEngineService.resolveRule({
@@ -150,7 +173,7 @@ class VehicleSalesPointsService {
         vehicle_type: vehicleType,
         brand_name: brandName,
         model_name: modelName,
-        spend_amount: ex_showroom_price,
+        spend_amount: calcResult.pre_gst_net_ex_showroom_price ?? ex_showroom_price,
         transaction_date: new Date(),
         client,
       });
@@ -160,7 +183,7 @@ class VehicleSalesPointsService {
 
       if (matchedMasterRule) {
         const outcome = MasterRuleEngineService.calculateOutcome({
-          invoice_amount: ex_showroom_price,
+          invoice_amount: calcResult.pre_gst_net_ex_showroom_price ?? ex_showroom_price,
           rule: matchedMasterRule,
         });
         finalPoints = outcome.total_points;
