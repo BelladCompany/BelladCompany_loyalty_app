@@ -135,6 +135,7 @@
   "133": "deploy.ps1",
   "134": "run-migration-016.js",
   "135": "backfill_sale_transactions.js",
+  "136": "DirectorCommandCenter.jsx",
   "137": "kyc.routes.js",
   "138": "App",
   "139": "whatsapp.provider.js",

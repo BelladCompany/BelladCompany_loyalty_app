@@ -309,6 +309,8 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
 
   // Users List for Role Control
   const [usersList, setUsersList] = useState([]);
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('ALL');
   const [campaignsList, setCampaignsList] = useState([]);
   const [branchesList, setBranchesList] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -1922,95 +1924,160 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
               </div>
 
               <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-black uppercase text-[10px]">
-                    <tr>
-                      <th className="px-6 py-4">Username</th>
-                      <th className="px-6 py-4">Current Role</th>
-                      <th className="px-6 py-4">Assigned Dealership Branch</th>
-                      <th className="px-6 py-4">Quick Switch Role</th>
-                      <th className="px-6 py-4 text-center">Manage</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                    {usersList.map((u) => (
-                      <tr key={u.id || u.user_id} className="hover:bg-slate-50/80 transition">
-                        <td className="px-6 py-4 font-bold text-slate-900">
-                          <div>{u.username}</div>
-                          {u.created_at && (
-                            <span className="text-[10px] text-slate-400 font-normal">
-                              Joined {new Date(u.created_at).toLocaleDateString('en-IN')}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-800">
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <select
-                            value={String(u.branch_id || '')}
-                            onChange={(e) => handleBranchSwitch(u.id || u.user_id, Number(e.target.value))}
-                            className="h-8 px-2.5 text-xs font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-600 transition"
-                          >
-                            <option value="">No Branch Assigned</option>
-                            {(branchesList.length > 0 ? branchesList : (lookups.branches_list || [])).map((b) => (
-                              <option key={b.id || b.branch_id} value={String(b.id || b.branch_id)}>
-                                {b.name || b.branch_name}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {['cashier', 'advisor', 'branch_manager', 'hod', 'admin'].map((roleOpt) => (
-                              <button
-                                key={roleOpt}
-                                type="button"
-                                onClick={() => handleRoleSwitch(u.id || u.user_id, roleOpt)}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer ${
-                                  u.role === roleOpt
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                                }`}
-                              >
-                                {roleOpt.replace('_', ' ').toUpperCase()}
-                              </button>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-center">
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleResetPassword(u)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition shadow-2xs cursor-pointer"
-                              title={`Reset password for ${u.username}`}
-                            >
-                              <Key className="w-3.5 h-3.5 text-amber-600" />
-                              <span>Reset Pwd</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteUser(u)}
-                              disabled={['admin', 'director'].includes((u.username || '').toLowerCase())}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition shadow-2xs ${
-                                ['admin', 'director'].includes((u.username || '').toLowerCase())
-                                  ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed opacity-50'
-                                  : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 cursor-pointer'
-                              }`}
-                              title={['admin', 'director'].includes((u.username || '').toLowerCase()) ? 'Protected root user' : `Delete user ${u.username}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                {/* Compact Filter Bar */}
+                <div className="px-6 py-3.5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+                  <div className="relative flex-1 min-w-[220px] max-w-sm">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={userSearchQuery}
+                      onChange={(e) => setUserSearchQuery(e.target.value)}
+                      placeholder="Search username or branch name..."
+                      className="w-full h-9 pl-8 pr-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {[
+                      { id: 'ALL', label: `All (${usersList.length})` },
+                      { id: 'cashier', label: `Cashiers (${usersList.filter((u) => u.role === 'cashier').length})` },
+                      { id: 'advisor', label: `Advisors (${usersList.filter((u) => u.role === 'advisor').length})` },
+                      { id: 'branch_manager', label: `Managers (${usersList.filter((u) => ['branch_manager', 'manager'].includes(u.role)).length})` },
+                      { id: 'admin', label: `Admins (${usersList.filter((u) => ['admin', 'super_admin', 'director', 'hod'].includes(u.role)).length})` },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setUserRoleFilter(tab.id)}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                          userRoleFilter === tab.id
+                            ? 'bg-slate-900 text-white shadow-2xs'
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-black uppercase text-[10px]">
+                      <tr>
+                        <th className="px-6 py-3.5">Username</th>
+                        <th className="px-5 py-3.5">Current Role</th>
+                        <th className="px-5 py-3.5">Assigned Dealership Branch</th>
+                        <th className="px-5 py-3.5">Switch Role</th>
+                        <th className="px-6 py-3.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                      {usersList
+                        .filter((u) => {
+                          if (userRoleFilter === 'cashier' && u.role !== 'cashier') return false;
+                          if (userRoleFilter === 'advisor' && u.role !== 'advisor') return false;
+                          if (userRoleFilter === 'branch_manager' && !['branch_manager', 'manager'].includes(u.role)) return false;
+                          if (userRoleFilter === 'admin' && !['admin', 'super_admin', 'director', 'hod'].includes(u.role)) return false;
+                          if (userSearchQuery.trim()) {
+                            const q = userSearchQuery.trim().toLowerCase();
+                            const matchUser = (u.username || '').toLowerCase().includes(q);
+                            const matchBranch = (u.branch_name || '').toLowerCase().includes(q);
+                            const matchRole = (u.role || '').toLowerCase().includes(q);
+                            if (!matchUser && !matchBranch && !matchRole) return false;
+                          }
+                          return true;
+                        })
+                        .map((u) => {
+                          const roleBadgeCls =
+                            u.role === 'advisor'
+                              ? 'bg-sky-50 text-sky-700 border-sky-200'
+                              : u.role === 'cashier'
+                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                              : ['branch_manager', 'manager'].includes(u.role)
+                              ? 'bg-purple-50 text-purple-700 border-purple-200'
+                              : ['director', 'admin', 'super_admin'].includes(u.role)
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-slate-100 text-slate-800 border-slate-200';
+
+                          return (
+                            <tr key={u.id || u.user_id} className="hover:bg-slate-50/80 transition">
+                              <td className="px-6 py-3 font-bold text-slate-900 whitespace-nowrap">
+                                <div>{u.username}</div>
+                                {u.created_at && (
+                                  <span className="text-[10px] text-slate-400 font-normal">
+                                    Joined {new Date(u.created_at).toLocaleDateString('en-IN')}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-5 py-3 whitespace-nowrap">
+                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${roleBadgeCls}`}>
+                                  {(u.role || '').replace('_', ' ')}
+                                </span>
+                              </td>
+                              <td className="px-5 py-3">
+                                <select
+                                  value={String(u.branch_id || '')}
+                                  onChange={(e) => handleBranchSwitch(u.id || u.user_id, Number(e.target.value))}
+                                  className="h-9 min-w-[210px] px-3 text-xs font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-600 transition cursor-pointer"
+                                >
+                                  <option value="">No Branch Assigned</option>
+                                  {(branchesList.length > 0 ? branchesList : (lookups.branches_list || [])).map((b) => (
+                                    <option key={b.id || b.branch_id} value={String(b.id || b.branch_id)}>
+                                      {b.name || b.branch_name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="px-5 py-3">
+                                <select
+                                  value={u.role || 'cashier'}
+                                  onChange={(e) => handleRoleSwitch(u.id || u.user_id, e.target.value)}
+                                  className="h-9 min-w-[165px] px-3 text-xs font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-600 transition cursor-pointer"
+                                >
+                                  <option value="cashier">CASHIER</option>
+                                  <option value="advisor">ADVISOR</option>
+                                  <option value="branch_manager">BRANCH MANAGER</option>
+                                  <option value="manager">MANAGER</option>
+                                  <option value="hod">HOD</option>
+                                  <option value="regional_admin">REGIONAL ADMIN</option>
+                                  <option value="admin">ADMIN</option>
+                                  <option value="director">DIRECTOR</option>
+                                  <option value="super_admin">SUPER ADMIN</option>
+                                </select>
+                              </td>
+                              <td className="px-6 py-3 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResetPassword(u)}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition shadow-2xs cursor-pointer whitespace-nowrap"
+                                    title={`Reset password for ${u.username}`}
+                                  >
+                                    <Key className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                    <span>Reset Pwd</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteUser(u)}
+                                    disabled={['admin', 'director'].includes((u.username || '').toLowerCase())}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition shadow-2xs whitespace-nowrap ${
+                                      ['admin', 'director'].includes((u.username || '').toLowerCase())
+                                        ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed opacity-50'
+                                        : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 cursor-pointer'
+                                    }`}
+                                    title={['admin', 'director'].includes((u.username || '').toLowerCase()) ? 'Protected root user' : `Delete user ${u.username}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Delete</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}

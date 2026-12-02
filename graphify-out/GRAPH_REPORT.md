@@ -1,17 +1,17 @@
 # Graph Report - final-loyaly-app-nov  (2026-12-02)
 
 ## Corpus Check
-- 417 files · ~363,915 words
+- 417 files · ~364,214 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 17 file(s) not represented in the graph (top: (none) 9, .example 2, .pptx 2)
 
 ## Summary
-- 2434 nodes · 4712 edges · 146 communities (100 shown, 46 thin omitted)
+- 2434 nodes · 4710 edges · 147 communities (101 shown, 46 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 80 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5c545bd9`
+- Built from commit: `f5dfa175`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -143,6 +143,7 @@
 - deploy.sh script
 - run-migration-016.js
 - backfill_sale_transactions.js
+- DirectorCommandCenter.jsx
 - kyc.routes.js
 - App
 - whatsapp.provider.js
@@ -155,7 +156,7 @@
 - copy-data.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `ApiService` - 212 edges
+1. `ApiService` - 211 edges
 2. `{ Pool }` - 100 edges
 3. `react` - 58 edges
 4. `lucide-react` - 49 edges
@@ -173,10 +174,10 @@
   AUDIT.md → src/services/merge.service.js
 - `7.1 `SidebarLayout`` --references--> `SidebarLayout()`  [INFERRED]
   DESIGN_SYSTEM.md → client/src/components/layout/SidebarLayout.jsx
-- `7.6 `CustomerSummaryCard`` --references--> `CustomerSummaryCard()`  [INFERRED]
-  DESIGN_SYSTEM.md → client/src/components/ui/CustomerSummaryCard.jsx
-- `3. Exhaustive Loophole & Security Vulnerability Audit (LOOP-01 to LOOP-25)` --references--> `scopeBranchAccess()`  [INFERRED]
-  AUDIT.md → src/middleware/roles.js
+- `3. Complete Page & Screen Directory` --references--> `PortalDashboardScreen()`  [INFERRED]
+  PROJECT_COMPLETE_ARCHITECTURE_AND_LOGIC_GUIDE.md → client/src/components/portal/PortalDashboardScreen.jsx
+- `3. Complete Page & Screen Directory` --references--> `EnrollmentScreen()`  [INFERRED]
+  PROJECT_COMPLETE_ARCHITECTURE_AND_LOGIC_GUIDE.md → client/src/components/portal/EnrollmentScreen.jsx
 
 ## Import Cycles
 - 2-file cycle: `src/services/customer.service.js -> src/services/notification.service.js -> src/services/customer.service.js`
@@ -192,7 +193,7 @@
 - 5-file cycle: `src/services/appsheetPull.service.js -> src/services/transaction.service.js -> src/services/points.service.js -> src/services/notification.service.js -> src/services/customer.service.js -> src/services/appsheetPull.service.js`
 - 5-file cycle: `src/services/appsheetPull.service.js -> src/services/transaction.service.js -> src/services/referral.service.js -> src/services/notification.service.js -> src/services/customer.service.js -> src/services/appsheetPull.service.js`
 
-## Communities (146 total, 46 thin omitted)
+## Communities (147 total, 46 thin omitted)
 
 ### Community 0 - "ApiService"
 Cohesion: 0.03
@@ -339,7 +340,7 @@ Cohesion: 0.13
 Nodes (6): ModelRedemptionCapStudio(), LoyaltyAppBuilder(), MasterRuleEditorScreen(), StandaloneMasterEditorPortal(), TenantManagementScreen(), UserManagementScreen()
 
 ### Community 40 - "ui/index.js"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (26): CorrectionsQueue(), RaiseCorrectionModal(), RequestKycModal(), Button(), ConfirmationModal(), CopyButton(), CustomerSummaryCard(), DataTable() (+18 more)
 
 ### Community 42 - "ports"
@@ -351,7 +352,7 @@ Cohesion: 0.11
 Nodes (18): apiVersion, kind, app, app.kubernetes.io/component, app.kubernetes.io/name, metadata, labels, name (+10 more)
 
 ### Community 44 - "AddReceiptModal"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (10): AddReceiptModal(), CATEGORIES, formatInr(), GST_SLABS, Customer360View(), EarnPointsModal(), EligibilityBanner(), RedemptionModal() (+2 more)
 
 ### Community 45 - "CorrectionService"
@@ -539,7 +540,7 @@ Cohesion: 0.40
 Nodes (4): buildCommand, framework, outputDirectory, rewrites
 
 ### Community 106 - "CashierDashboard"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (5): AddCustomerModal(), BulkImportModal(), LogBadge(), MessageLogModal(), CashierDashboard()
 
 ### Community 107 - "startupProbe"
@@ -570,13 +571,17 @@ Nodes (8): bcrypt, fs, path, testDatabaseTransaction(), path, bcrypt, crypto, Re
 Cohesion: 0.11
 Nodes (4): runTest(), testReferralWhatsAppFlow(), ReferralController, ReferralService
 
+### Community 136 - "DirectorCommandCenter.jsx"
+Cohesion: 0.29
+Nodes (9): BranchNetworkChart(), DistributionPieChart(), CORE_DEPARTMENT_KEYS, DEPARTMENT_CONFIG, DirectorCommandCenter(), formatInr(), formatPoints(), formatPointsParts() (+1 more)
+
 ### Community 137 - "kyc.routes.js"
 Cohesion: 0.18
 Nodes (9): kycRateLimiter(), fs, multer, path, storage, uploadDir, uploadKycProof, express (+1 more)
 
 ### Community 138 - "App"
-Cohesion: 0.09
-Nodes (22): App(), BranchNetworkChart(), DistributionPieChart(), SidebarLayout(), APP_VERSIONS, getAppVersion(), isFeatureEnabled(), isUserAdmin() (+14 more)
+Cohesion: 0.13
+Nodes (13): App(), SidebarLayout(), APP_VERSIONS, getAppVersion(), isFeatureEnabled(), isUserAdmin(), setAppVersion(), CustomerPortalScreen() (+5 more)
 
 ### Community 139 - "whatsapp.provider.js"
 Cohesion: 0.28
@@ -601,15 +606,15 @@ Nodes (8): COMMAND_INJECTION_PATTERNS, crypto, firewallMiddleware(), FORBIDDEN_K
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Automobile Dealership Group Loyalty Program - Backend & POS Counter` connect `Automobile Dealership Group Loyalty Program - Backend & POS Counter` to `Project Brief: Automobile Dealership Group Loyalty Program`, `whatsapp.provider.js`?**
-  _High betweenness centrality (0.209) - this node is a cross-community bridge._
+  _High betweenness centrality (0.218) - this node is a cross-community bridge._
 - **Should `ApiService` be split into smaller, more focused modules?**
-  _Cohesion score 0.030666267106183198 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03188063546586518 - nodes in this community are weakly interconnected._
 - **Why does `🛠️ Tech Stack & Key Rules` connect `whatsapp.provider.js` to `Automobile Dealership Group Loyalty Program - Backend & POS Counter`?**
-  _High betweenness centrality (0.207) - this node is a cross-community bridge._
+  _High betweenness centrality (0.217) - this node is a cross-community bridge._
 - **Should `db.js` be split into smaller, more focused modules?**
   _Cohesion score 0.035705368289637954 - nodes in this community are weakly interconnected._
 - **Why does `Automobile Dealership Loyalty Program — Design System` connect `Automobile Dealership Loyalty Program — Design System` to `Project Brief: Automobile Dealership Group Loyalty Program`, `ui/index.js`?**
-  _High betweenness centrality (0.197) - this node is a cross-community bridge._
+  _High betweenness centrality (0.212) - this node is a cross-community bridge._
 - **Should `react` be split into smaller, more focused modules?**
   _Cohesion score 0.07203751065643649 - nodes in this community are weakly interconnected._
 - **Should `invoiceV2.controller.js` be split into smaller, more focused modules?**

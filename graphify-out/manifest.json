@@ -378,9 +378,9 @@
     "semantic_hash": ""
   },
   "client/src/screens/StandaloneMasterEditorPortal.jsx": {
-    "mtime": 1796214698.2494738,
-    "seen": 1796214884.0878696,
-    "ast_hash": "873f8468191b2e3bf298f4014eb59e66",
+    "mtime": 1796215104.301996,
+    "seen": 1796215125.4401526,
+    "ast_hash": "34429db1a19fd65af3ed8d12f55e672c",
     "semantic_hash": ""
   },
   "client/src/screens/TenantManagementScreen.jsx": {
