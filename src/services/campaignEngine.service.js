@@ -78,6 +78,8 @@ class CampaignEngineService {
    */
   static deriveStatus(campaign, todayStr = null) {
     if (campaign.status === 'CANCELLED') return 'CANCELLED';
+    if (campaign.approval_status === 'rejected') return 'REJECTED';
+    if (campaign.approval_status === 'pending_approval') return 'PENDING_APPROVAL';
     if (campaign.status === 'DRAFT') return 'DRAFT';
 
     const today = todayStr || this.normalizeDate(new Date());
@@ -111,6 +113,7 @@ class CampaignEngineService {
       LEFT JOIN campaign_branches cb ON c.id = cb.campaign_id
       WHERE c.tenant_id = $1
         AND c.status = 'ACTIVE'
+        AND COALESCE(c.approval_status, 'approved') = 'approved'
         AND c.start_date <= $3::date
         AND c.end_date >= $2::date
     `;
@@ -221,7 +224,7 @@ class CampaignEngineService {
           FROM campaigns c
           LEFT JOIN campaign_models cm ON c.id = cm.campaign_id
           LEFT JOIN campaign_branches cb ON c.id = cb.campaign_id
-          WHERE c.tenant_id = $1 AND c.status = 'ACTIVE'
+          WHERE c.tenant_id = $1 AND c.status = 'ACTIVE' AND COALESCE(c.approval_status, 'approved') = 'approved'
           GROUP BY c.id
           ORDER BY c.priority ASC, c.id ASC;
         `;

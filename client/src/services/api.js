@@ -1234,6 +1234,20 @@ export class ApiService {
     });
   }
 
+  static async approveCampaign(id) {
+    return this.request(`/campaigns/${id}/approve`, {
+      method: 'POST',
+      body: {},
+    });
+  }
+
+  static async rejectCampaign(id, reason = '') {
+    return this.request(`/campaigns/${id}/reject`, {
+      method: 'POST',
+      body: { rejection_reason: reason },
+    });
+  }
+
   static async cancelCampaign(id) {
     return this.request(`/campaigns/${id}/cancel`, {
       method: 'POST',

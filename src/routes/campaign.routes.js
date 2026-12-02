@@ -30,7 +30,9 @@ router.get('/:id', CampaignController.getCampaign);
 // 5. Update campaign (locked fields checked if active)
 router.patch('/:id', CampaignController.updateCampaign);
 
-// 6. Lifecycle transitions
+// 6. Lifecycle transitions & Director Approval Gate
+router.post('/:id/approve', CampaignController.approveCampaign);
+router.post('/:id/reject', CampaignController.rejectCampaign);
 router.post('/:id/activate', CampaignController.activateCampaign);
 router.post('/:id/cancel', CampaignController.cancelCampaign);
 router.post('/:id/duplicate', CampaignController.duplicateCampaign);

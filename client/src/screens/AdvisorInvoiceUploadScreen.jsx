@@ -163,10 +163,15 @@ export const AdvisorInvoiceUploadScreen = ({ user }) => {
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-sky-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs uppercase font-black tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
               Advisor Portal
             </span>
+            {user?.branch_name && (
+              <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                Branch Queue: {user.branch_name}
+              </span>
+            )}
             <span className="text-xs text-slate-300 font-semibold">• Multi-Brand OCR Storage</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Invoice PDF Upload &amp; Queue</h2>

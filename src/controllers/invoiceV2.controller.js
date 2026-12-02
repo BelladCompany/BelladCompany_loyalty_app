@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const invoiceParserService = require('../services/invoiceParserV2.service');
+const { scopeBranchAccess } = require('../middleware/roles');
 
 /**
  * POST /api/v2/invoices/parse
@@ -260,6 +261,20 @@ async function advisorUpload(req, res, next) {
     const tenantId = req.headers['x-tenant-id'] || req.user?.tenant_id || 'bellad_and_company';
     const userId = req.user?.id || req.user?.user_id || null;
     const username = req.user?.username || 'advisor';
+    const scope = scopeBranchAccess(req);
+
+    if (scope.isRestrictedToBranch && (!scope.userBranchId || scope.userBranchId <= 0)) {
+      return res.status(403).json({
+        status: 'fail',
+        error: 'Access Denied: Your advisor account must be assigned to a dealership branch before uploading PDFs.',
+      });
+    }
+
+    const uploadBranchId = scope.isRestrictedToBranch
+      ? scope.userBranchId
+      : (req.body.branch_id ? parseInt(req.body.branch_id, 10) : (req.user?.branch_id ? parseInt(req.user.branch_id, 10) : 1));
+    const uploadBranchName = scope.isRestrictedToBranch ? (req.user?.branch_name || null) : null;
+
     const { customerId, vehicleId, autoSave } = req.body;
 
     const results = [];
@@ -274,6 +289,8 @@ async function advisorUpload(req, res, next) {
           tenantId,
           userId,
           username,
+          branchId: uploadBranchId,
+          branchName: uploadBranchName,
           customerId: customerId || null,
           vehicleId: vehicleId ? parseInt(vehicleId, 10) : null,
           autoSave: autoSave === 'true' || autoSave === true,
@@ -310,9 +327,15 @@ async function getAdvisorQueue(req, res, next) {
   try {
     const tenantId = req.headers['x-tenant-id'] || req.user?.tenant_id || 'bellad_and_company';
     const { status, search, date, customerId, limit, offset } = req.query;
+    const scope = scopeBranchAccess(req);
+
+    if (scope.isRestrictedToBranch && (!scope.userBranchId || scope.userBranchId <= 0)) {
+      return res.status(200).json({ status: 'success', count: 0, data: [] });
+    }
 
     const items = await invoiceParserService.getAdvisorQueue({
       tenantId,
+      branchId: scope.branchId,
       status: status || null,
       search: search || null,
       date: date || null,
@@ -324,6 +347,7 @@ async function getAdvisorQueue(req, res, next) {
     return res.status(200).json({
       status: 'success',
       count: items.length,
+      branch_id: scope.branchId,
       data: items,
     });
   } catch (err) {
@@ -343,12 +367,20 @@ async function getAdvisorQueueItem(req, res, next) {
   try {
     const tenantId = req.headers['x-tenant-id'] || req.user?.tenant_id || 'bellad_and_company';
     const queueId = req.params.id;
+    const scope = scopeBranchAccess(req);
 
     const item = await invoiceParserService.getAdvisorQueueItem(queueId, tenantId);
     if (!item) {
       return res.status(404).json({
         status: 'fail',
         error: 'Invoice queue record not found.',
+      });
+    }
+
+    if (scope.isRestrictedToBranch && Number(item.branch_id) !== Number(scope.userBranchId)) {
+      return res.status(403).json({
+        status: 'fail',
+        error: 'Access Denied: You can only view invoice PDFs uploaded for your assigned dealership branch.',
       });
     }
 
@@ -373,12 +405,20 @@ async function getAdvisorQueuePdf(req, res, next) {
   try {
     const tenantId = req.headers['x-tenant-id'] || req.user?.tenant_id || 'bellad_and_company';
     const queueId = req.params.id;
+    const scope = scopeBranchAccess(req);
     const item = await invoiceParserService.getAdvisorQueueItem(queueId, tenantId);
 
     if (!item) {
       return res.status(404).json({
         status: 'fail',
         error: 'Invoice queue record not found.',
+      });
+    }
+
+    if (scope.isRestrictedToBranch && Number(item.branch_id) !== Number(scope.userBranchId)) {
+      return res.status(403).json({
+        status: 'fail',
+        error: 'Access Denied: You cannot access PDF files belonging to another branch.',
       });
     }
 
@@ -414,6 +454,7 @@ async function updateAdvisorQueueStatus(req, res, next) {
     const queueId = req.params.id;
     const { status } = req.body;
     const userId = req.user?.id || req.user?.user_id || null;
+    const scope = scopeBranchAccess(req);
 
     if (!status || !['pending', 'completed', 'archived'].includes(status)) {
       return res.status(400).json({
@@ -422,13 +463,21 @@ async function updateAdvisorQueueStatus(req, res, next) {
       });
     }
 
-    const updated = await invoiceParserService.updateAdvisorQueueStatus(queueId, tenantId, status, userId);
-    if (!updated) {
+    const existingItem = await invoiceParserService.getAdvisorQueueItem(queueId, tenantId);
+    if (!existingItem) {
       return res.status(404).json({
         status: 'fail',
         error: 'Invoice queue record not found.',
       });
     }
+    if (scope.isRestrictedToBranch && Number(existingItem.branch_id) !== Number(scope.userBranchId)) {
+      return res.status(403).json({
+        status: 'fail',
+        error: 'Access Denied: You can only update queue invoices for your assigned dealership branch.',
+      });
+    }
+
+    const updated = await invoiceParserService.updateAdvisorQueueStatus(queueId, tenantId, status, userId);
 
     return res.status(200).json({
       status: 'success',
@@ -452,6 +501,21 @@ async function deleteAdvisorQueueItem(req, res, next) {
   try {
     const tenantId = req.headers['x-tenant-id'] || req.user?.tenant_id || 'bellad_and_company';
     const queueId = req.params.id;
+    const scope = scopeBranchAccess(req);
+
+    const existingItem = await invoiceParserService.getAdvisorQueueItem(queueId, tenantId);
+    if (!existingItem) {
+      return res.status(404).json({
+        status: 'fail',
+        error: 'Invoice queue item not found or already deleted.',
+      });
+    }
+    if (scope.isRestrictedToBranch && Number(existingItem.branch_id) !== Number(scope.userBranchId)) {
+      return res.status(403).json({
+        status: 'fail',
+        error: 'Access Denied: You can only delete queue invoices belonging to your assigned branch.',
+      });
+    }
 
     const deleted = await invoiceParserService.deleteAdvisorQueueItem(queueId, tenantId);
     if (!deleted) {

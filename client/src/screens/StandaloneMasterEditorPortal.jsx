@@ -309,6 +309,7 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
 
   // Users List for Role Control
   const [usersList, setUsersList] = useState([]);
+  const [campaignsList, setCampaignsList] = useState([]);
   const [branchesList, setBranchesList] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [addUserModalOpen, setAddUserModalOpen] = useState(false);
@@ -500,6 +501,16 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
     }
   }, [selectedTenant]);
 
+  const loadCampaigns = useCallback(async (tenantId = selectedTenant) => {
+    try {
+      const res = await ApiService.getCampaigns({ tenant_id: tenantId });
+      setCampaignsList(res?.campaigns || res?.data || []);
+    } catch (err) {
+      console.warn('Error loading campaigns for approvals:', err);
+      setCampaignsList([]);
+    }
+  }, [selectedTenant]);
+
   // Initial and Dealership Switch Trigger
   useEffect(() => {
     loadRules(selectedTenant);
@@ -507,10 +518,11 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
     loadDealershipsAndPolicy(selectedTenant);
     loadPriorityTiers(selectedTenant);
     loadPointsFormulas(selectedTenant);
+    loadCampaigns(selectedTenant);
     if (activeCategory === 'user_access_matrix') {
       loadUsers(selectedTenant);
     }
-  }, [selectedTenant, loadRules, loadLookups, loadDealershipsAndPolicy, loadPriorityTiers, loadPointsFormulas, loadUsers, activeCategory]);
+  }, [selectedTenant, loadRules, loadLookups, loadDealershipsAndPolicy, loadPriorityTiers, loadPointsFormulas, loadCampaigns, loadUsers, activeCategory]);
 
   // ─── Actions & Handlers ───────────────────────────────────────────────────
 
@@ -565,6 +577,35 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
       await loadRules();
     } catch (err) {
       showToast(err.message || 'Failed to reject rule', true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Director Campaign Add-on Approval & Rejection Handlers
+  const handleApproveCampaign = async (camp) => {
+    try {
+      setLoading(true);
+      const res = await ApiService.approveCampaign(camp.id);
+      showToast(res.message || `Campaign '${camp.name}' approved and activated.`);
+      await loadCampaigns();
+    } catch (err) {
+      showToast(err.message || 'Failed to approve campaign', true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRejectCampaign = async (camp) => {
+    const reason = window.prompt(`Enter reason for rejecting campaign '${camp.name}':`, 'Needs revision before activation');
+    if (!reason) return;
+    try {
+      setLoading(true);
+      await ApiService.rejectCampaign(camp.id, reason);
+      showToast(`Campaign '${camp.name}' rejected.`, true);
+      await loadCampaigns();
+    } catch (err) {
+      showToast(err.message || 'Failed to reject campaign', true);
     } finally {
       setLoading(false);
     }
@@ -976,8 +1017,11 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
         return rules.filter((r) => r.vehicle_type === '2W').length;
       case 'ev':
         return rules.filter((r) => r.vehicle_type === 'EV').length;
-      case 'audit':
-        return rules.filter((r) => r.approval_status === 'pending_approval' || r.approval_status === 'pending').length;
+      case 'audit': {
+        const pendingRules = rules.filter((r) => r.approval_status === 'pending_approval' || r.approval_status === 'pending').length;
+        const pendingCampaigns = campaignsList.filter((c) => c.approval_status === 'pending_approval' && c.status !== 'CANCELLED').length;
+        return pendingRules + pendingCampaigns;
+      }
       default:
         return null;
     }
@@ -1580,7 +1624,7 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
             </div>
           )}
 
-          {/* ── VIEW 4: APPROVALS & AUDIT REGISTER (Clean, Normal Approve / Reject) ── */}
+          {/* ── VIEW 4: APPROVALS & AUDIT REGISTER (Campaign Add-ons + Scheme Rules) ── */}
           {activeCategory === 'director_audit' && (
             <div className="space-y-5">
               <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1592,12 +1636,161 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
                   </div>
                   <h1 className="text-2xl font-black text-slate-900 mt-1">Approvals &amp; Audit Trail</h1>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Scheme rules and discount policies require Director authorization.
+                    Campaign Add-ons, scheme rules, and discount policies require Director authorization before becoming Active.
                   </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadRules();
+                    loadCampaigns();
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black transition self-start md:self-auto"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Refresh Queue</span>
+                </button>
+              </div>
+
+              {/* Campaign Add-ons Approval Register */}
+              <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="px-6 py-4 bg-gradient-to-r from-indigo-50/70 via-white to-emerald-50/40 border-b border-slate-200 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-indigo-600" />
+                      <span>Campaign Add-ons Approval Queue ({campaignsList.length})</span>
+                    </h2>
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      Created Campaign Add-ons stay inactive until checked &amp; approved by the Director.
+                    </p>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-black uppercase text-[10px]">
+                      <tr>
+                        <th className="px-6 py-3.5">Campaign Code &amp; Name</th>
+                        <th className="px-6 py-3.5">Scope &amp; Channel</th>
+                        <th className="px-6 py-3.5">Spend &amp; Dates</th>
+                        <th className="px-6 py-3.5">Bonus Benefit</th>
+                        <th className="px-6 py-3.5">Approval Status</th>
+                        <th className="px-6 py-3.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                      {campaignsList.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-6 py-8 text-center text-slate-400 font-bold">
+                            No Campaign Add-ons found for this dealership.
+                          </td>
+                        </tr>
+                      ) : (
+                        campaignsList.map((c) => {
+                          const isCancelled = c.status === 'CANCELLED';
+                          const isApproved = c.approval_status === 'approved' || (!c.approval_status && c.status === 'ACTIVE');
+                          const isRejected = c.approval_status === 'rejected';
+                          const isPending = !isCancelled && !isApproved && !isRejected;
+                          const minSpend = Number(c.min_spend || 0);
+                          const maxSpend = c.max_spend != null ? Number(c.max_spend) : null;
+
+                          return (
+                            <tr key={`camp-${c.id}`} className="hover:bg-slate-50/80 transition">
+                              <td className="px-6 py-4">
+                                <span className="font-mono text-xs font-black text-indigo-700 block">{c.code}</span>
+                                <span className="font-bold text-slate-900 block text-xs mt-0.5">{c.name}</span>
+                                <span className="text-[10px] text-slate-400">Created by {c.created_by || 'admin'}</span>
+                              </td>
+                              <td className="px-6 py-4">
+                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                  {c.spend_category}
+                                </span>
+                                <span className="text-[11px] text-slate-500 block mt-0.5 font-semibold">
+                                  {c.brand} • {c.vehicle_type}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4">
+                                <div className="font-mono font-bold text-slate-800">
+                                  {minSpend === 0 && !maxSpend
+                                    ? 'Any Amount'
+                                    : maxSpend
+                                    ? `₹${minSpend.toLocaleString()} - ₹${maxSpend.toLocaleString()}`
+                                    : `₹${minSpend.toLocaleString()}+`}
+                                </div>
+                                <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                                  {(c.start_date_formatted || String(c.start_date || '').slice(0, 10))} → {(c.end_date_formatted || String(c.end_date || '').slice(0, 10))}
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 font-bold text-emerald-700">
+                                {c.type === 'PCT_OF_STANDARD' && `+${c.value}% Bonus`}
+                                {c.type === 'FLAT_POINTS' && `+${c.value} Flat Pts`}
+                                {c.type === 'EXTRA_PER_100' && `+${c.value} pts / ₹100`}
+                                {c.max_bonus_per_invoice && (
+                                  <span className="text-[10px] text-slate-400 block font-normal">
+                                    Max cap: {c.max_bonus_per_invoice} pts
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-6 py-4">
+                                {isCancelled ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-black text-[11px]">
+                                    Cancelled
+                                  </span>
+                                ) : isApproved ? (
+                                  <div>
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-black text-[11px]">
+                                      <Check className="w-3 h-3 text-emerald-600" /> Approved {c.status === 'ACTIVE' ? '& Active' : ''}
+                                    </span>
+                                    {c.approved_by && (
+                                      <span className="block text-[10px] text-slate-400 mt-0.5">By {c.approved_by}</span>
+                                    )}
+                                  </div>
+                                ) : isRejected ? (
+                                  <div>
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-black text-[11px]">
+                                      <X className="w-3 h-3 text-rose-600" /> Rejected
+                                    </span>
+                                    {c.rejection_reason && (
+                                      <span className="block text-[10px] text-rose-500 mt-0.5 max-w-xs truncate">{c.rejection_reason}</span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-black text-[11px]">
+                                    <Clock className="w-3 h-3 text-amber-600" /> Pending Approval
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-6 py-4 text-right">
+                                <div className="flex items-center justify-end gap-2">
+                                  {!isCancelled && (!isApproved || c.status !== 'ACTIVE') && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleApproveCampaign(c)}
+                                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center gap-1 transition cursor-pointer"
+                                    >
+                                      <Check className="w-3.5 h-3.5" /> Approve &amp; Activate
+                                    </button>
+                                  )}
+                                  {!isCancelled && isPending && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRejectCampaign(c)}
+                                      className="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-black text-xs inline-flex items-center gap-1 transition cursor-pointer"
+                                    >
+                                      <X className="w-3.5 h-3.5" /> Reject
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
-              {/* Approvals Table */}
+              {/* Scheme Rules Approvals Table */}
               <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -1770,8 +1963,8 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
                           </select>
                         </td>
                         <td className="px-6 py-4">
-                          <div className="flex items-center gap-2">
-                            {['cashier', 'branch_manager', 'hod', 'admin'].map((roleOpt) => (
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {['cashier', 'advisor', 'branch_manager', 'hod', 'admin'].map((roleOpt) => (
                               <button
                                 key={roleOpt}
                                 type="button"
@@ -2755,6 +2948,7 @@ export default function StandaloneMasterEditorPortal({ onExitToCounterApp, user 
                   className="w-full h-10 px-3 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-600 transition"
                 >
                   <option value="cashier">CASHIER (Counter Billing &amp; Redemptions)</option>
+                  <option value="advisor">ADVISOR (Branch Invoice PDF Queue Upload)</option>
                   <option value="branch_manager">BRANCH MANAGER (Supervisor Approvals)</option>
                   <option value="hod">HOD (Customer Search &amp; All-Branch Reports)</option>
                   <option value="admin">ADMIN (Full System Administrator)</option>

@@ -32,6 +32,8 @@ import ApiService from '../services/api';
 const STATUS_BADGES = {
   LIVE: { label: 'Live Active', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   SCHEDULED: { label: 'Scheduled', bg: 'bg-blue-50 text-blue-700 border-blue-200' },
+  PENDING_APPROVAL: { label: 'Pending Director Approval', bg: 'bg-amber-50 text-amber-800 border-amber-200' },
+  REJECTED: { label: 'Rejected', bg: 'bg-rose-50 text-rose-700 border-rose-200' },
   DRAFT: { label: 'Draft', bg: 'bg-amber-50 text-amber-700 border-amber-200' },
   EXPIRED: { label: 'Expired', bg: 'bg-slate-100 text-slate-600 border-slate-200' },
   CANCELLED: { label: 'Cancelled', bg: 'bg-rose-50 text-rose-700 border-rose-200' },
@@ -255,10 +257,13 @@ export default function CampaignScreen({ user }) {
 
       if (editingCampaign) {
         await ApiService.updateCampaign(editingCampaign.id, payload);
-        setFeedback({ type: 'success', message: `Campaign '${formData.name}' updated successfully and applied to dummy model customers!` });
+        setFeedback({ type: 'success', message: `Campaign '${formData.name}' updated successfully!` });
       } else {
         await ApiService.createCampaign(payload);
-        setFeedback({ type: 'success', message: `Campaign '${formData.name}' created as DRAFT!` });
+        setFeedback({
+          type: 'success',
+          message: `Campaign '${formData.name}' submitted in Pending Approval state! Director must approve it in Approvals & Audit Trail before it goes Active.`,
+        });
       }
 
       setModalOpen(false);
@@ -649,7 +654,7 @@ export default function CampaignScreen({ user }) {
                             <Sliders className="w-3.5 h-3.5" />
                           </button>
 
-                          {camp.status === 'DRAFT' && (
+                          {camp.status === 'DRAFT' && camp.approval_status === 'approved' && (
                             <button
                               type="button"
                               onClick={() => handleActivate(camp)}
@@ -658,6 +663,14 @@ export default function CampaignScreen({ user }) {
                             >
                               Activate
                             </button>
+                          )}
+                          {camp.approval_status === 'pending_approval' && (
+                            <span
+                              className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px]"
+                              title="Must be approved by Director in Approvals & Audit Trail"
+                            >
+                              Awaiting Approval
+                            </span>
                           )}
 
                           <button

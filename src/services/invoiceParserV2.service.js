@@ -1538,6 +1538,8 @@ async function addToAdvisorQueue({
   tenantId = 'bellad_and_company',
   userId = null,
   username = null,
+  branchId = null,
+  branchName = null,
   customerId = null,
   vehicleId = null,
   autoSave = false,
@@ -1593,23 +1595,36 @@ async function addToAdvisorQueue({
     }
   }
 
+  let resolvedBranchName = branchName;
+  if (branchId && !resolvedBranchName) {
+    try {
+      const bRes = await pool.query(
+        `SELECT COALESCE(branch_name, name) AS bname FROM branches WHERE branch_id = $1 OR id = $1 LIMIT 1;`,
+        [branchId]
+      );
+      resolvedBranchName = bRes.rows[0]?.bname || null;
+    } catch (_) {}
+  }
+
   const insertSql = `
     INSERT INTO advisor_invoice_queue (
-      tenant_id, file_name, original_filename, file_path, file_size,
+      tenant_id, branch_id, branch_name, file_name, original_filename, file_path, file_size,
       customer_name, customer_id, registration_number, invoice_number,
       net_amount_paise, status, uploaded_by_user_id, uploaded_by_username,
       parsed_preview, created_at, updated_at
     ) VALUES (
-      $1, $2, $3, $4, $5,
-      $6, $7, $8, $9,
-      $10, 'pending', $11, $12,
-      $13, NOW(), NOW()
+      $1, $2, $3, $4, $5, $6, $7,
+      $8, $9, $10, $11,
+      $12, 'pending', $13, $14,
+      $15, NOW(), NOW()
     )
     RETURNING *;
   `;
 
   const res = await pool.query(insertSql, [
     tenantId,
+    branchId || null,
+    resolvedBranchName,
     fileName,
     originalFilename,
     relativePath,
@@ -1635,6 +1650,7 @@ async function addToAdvisorQueue({
  */
 async function getAdvisorQueue({
   tenantId = 'bellad_and_company',
+  branchId = null,
   status = null,
   search = null,
   date = null,
@@ -1644,47 +1660,56 @@ async function getAdvisorQueue({
 }) {
   let sql = `
     SELECT 
-      id, tenant_id, file_name, original_filename, file_path, file_size,
-      customer_name, customer_id, registration_number, invoice_number,
-      net_amount_paise, ROUND((net_amount_paise / 100.0)::numeric, 2) AS net_amount_rupees,
-      status, uploaded_by_user_id, uploaded_by_username,
-      completed_by_user_id, completed_at, parsed_preview,
-      created_at, updated_at,
-      TO_CHAR(created_at, 'YYYY-MM-DD') AS upload_date
-    FROM advisor_invoice_queue
-    WHERE tenant_id = $1
+      q.id, q.tenant_id, q.branch_id,
+      COALESCE(q.branch_name, b.branch_name, b.name) AS branch_name,
+      q.file_name, q.original_filename, q.file_path, q.file_size,
+      q.customer_name, q.customer_id, q.registration_number, q.invoice_number,
+      q.net_amount_paise, ROUND((q.net_amount_paise / 100.0)::numeric, 2) AS net_amount_rupees,
+      q.status, q.uploaded_by_user_id, q.uploaded_by_username,
+      q.completed_by_user_id, q.completed_at, q.parsed_preview,
+      q.created_at, q.updated_at,
+      TO_CHAR(q.created_at, 'YYYY-MM-DD') AS upload_date
+    FROM advisor_invoice_queue q
+    LEFT JOIN branches b ON q.branch_id = COALESCE(b.branch_id, b.id)
+    WHERE q.tenant_id = $1
   `;
   const params = [tenantId];
   let paramIdx = 2;
 
+  if (branchId != null) {
+    sql += ` AND q.branch_id = $${paramIdx++}`;
+    params.push(branchId);
+  }
+
   if (status && status !== 'all') {
-    sql += ` AND status = $${paramIdx++}`;
+    sql += ` AND q.status = $${paramIdx++}`;
     params.push(status);
   }
 
   if (customerId) {
-    sql += ` AND customer_id = $${paramIdx++}`;
+    sql += ` AND q.customer_id = $${paramIdx++}`;
     params.push(customerId);
   }
 
   if (date) {
-    sql += ` AND TO_CHAR(created_at, 'YYYY-MM-DD') = $${paramIdx++}`;
+    sql += ` AND TO_CHAR(q.created_at, 'YYYY-MM-DD') = $${paramIdx++}`;
     params.push(date);
   }
 
   if (search && search.trim()) {
     const q = `%${search.trim().toLowerCase()}%`;
     sql += ` AND (
-      LOWER(COALESCE(customer_name, '')) LIKE $${paramIdx} OR
-      LOWER(COALESCE(registration_number, '')) LIKE $${paramIdx} OR
-      LOWER(COALESCE(invoice_number, '')) LIKE $${paramIdx} OR
-      LOWER(COALESCE(original_filename, '')) LIKE $${paramIdx}
+      LOWER(COALESCE(q.customer_name, '')) LIKE $${paramIdx} OR
+      LOWER(COALESCE(q.registration_number, '')) LIKE $${paramIdx} OR
+      LOWER(COALESCE(q.invoice_number, '')) LIKE $${paramIdx} OR
+      LOWER(COALESCE(q.original_filename, '')) LIKE $${paramIdx} OR
+      LOWER(COALESCE(q.branch_name, '')) LIKE $${paramIdx}
     )`;
     params.push(q);
     paramIdx++;
   }
 
-  sql += ` ORDER BY created_at DESC LIMIT $${paramIdx++} OFFSET $${paramIdx++};`;
+  sql += ` ORDER BY q.created_at DESC LIMIT $${paramIdx++} OFFSET $${paramIdx++};`;
   params.push(limit, offset);
 
   const res = await pool.query(sql, params);
@@ -1697,15 +1722,18 @@ async function getAdvisorQueue({
 async function getAdvisorQueueItem(id, tenantId = 'bellad_and_company') {
   const sql = `
     SELECT 
-      id, tenant_id, file_name, original_filename, file_path, file_size,
-      customer_name, customer_id, registration_number, invoice_number,
-      net_amount_paise, ROUND((net_amount_paise / 100.0)::numeric, 2) AS net_amount_rupees,
-      status, uploaded_by_user_id, uploaded_by_username,
-      completed_by_user_id, completed_at, parsed_preview,
-      created_at, updated_at,
-      TO_CHAR(created_at, 'YYYY-MM-DD') AS upload_date
-    FROM advisor_invoice_queue
-    WHERE id = $1 AND tenant_id = $2
+      q.id, q.tenant_id, q.branch_id,
+      COALESCE(q.branch_name, b.branch_name, b.name) AS branch_name,
+      q.file_name, q.original_filename, q.file_path, q.file_size,
+      q.customer_name, q.customer_id, q.registration_number, q.invoice_number,
+      q.net_amount_paise, ROUND((q.net_amount_paise / 100.0)::numeric, 2) AS net_amount_rupees,
+      q.status, q.uploaded_by_user_id, q.uploaded_by_username,
+      q.completed_by_user_id, q.completed_at, q.parsed_preview,
+      q.created_at, q.updated_at,
+      TO_CHAR(q.created_at, 'YYYY-MM-DD') AS upload_date
+    FROM advisor_invoice_queue q
+    LEFT JOIN branches b ON q.branch_id = COALESCE(b.branch_id, b.id)
+    WHERE q.id = $1 AND q.tenant_id = $2
   `;
   const res = await pool.query(sql, [id, tenantId]);
   return res.rows[0] || null;

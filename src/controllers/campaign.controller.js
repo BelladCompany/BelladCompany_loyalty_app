@@ -196,21 +196,23 @@ class CampaignController {
       }
 
       const code = await CampaignEngineService.generateCampaignCode(client);
-      const initialStatus = status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT';
+      // Every newly created Campaign Add-on starts in DRAFT + pending_approval
+      // and ONLY becomes ACTIVE once reviewed & approved by the Director in Approvals & Audit Trail.
+      const initialStatus = 'DRAFT';
 
       const insRes = await client.query(`
         INSERT INTO campaigns (
           code, name, type, value, max_bonus_per_invoice, vehicle_type,
           spend_category, brand, all_models, all_branches, customer_tier,
           min_spend, max_spend, start_date, end_date, date_basis,
-          stacking, priority, redeem_lock_days, status, notes,
+          stacking, priority, redeem_lock_days, status, approval_status, notes,
           created_by, activated_by, tenant_id, created_at, updated_at
         ) VALUES (
           $1, $2, $3, $4, $5, $6,
           $7, $8, $9, $10, $11,
           $12, $13, $14, $15, $16,
-          $17, $18, $19, $20, $21,
-          $22, $23, $24, NOW(), NOW()
+          $17, $18, $19, $20, 'pending_approval', $21,
+          $22, NULL, $23, NOW(), NOW()
         ) RETURNING *;
       `, [
         code, name.trim(), type, Number(value),
@@ -222,7 +224,7 @@ class CampaignController {
         stacking, parseInt(priority || 100, 10),
         redeem_lock_days != null && redeem_lock_days !== '' ? parseInt(redeem_lock_days, 10) : null,
         initialStatus, notes,
-        creator, initialStatus === 'ACTIVE' ? creator : null, tenant_id
+        creator, tenant_id
       ]);
 
       const campaign = insRes.rows[0];
@@ -279,7 +281,7 @@ class CampaignController {
 
       return res.status(201).json({
         success: true,
-        message: `Campaign ${campaign.code} created successfully.`,
+        message: `Campaign ${campaign.code} created and submitted to Approvals & Audit Trail for Director authorization.`,
         campaign,
         overlap_warnings: overlapWarnings
       });
@@ -351,7 +353,14 @@ class CampaignController {
       const newAllModels = req.body.all_models !== undefined ? Boolean(req.body.all_models) : existing.all_models;
       const newAllBranches = req.body.all_branches !== undefined ? Boolean(req.body.all_branches) : existing.all_branches;
       const newNotes = req.body.notes !== undefined ? req.body.notes : existing.notes;
-      const newStatus = req.body.status || existing.status;
+      // Do not allow bypassing Director approval gate via direct PATCH
+      const requestedStatus = req.body.status || existing.status;
+      const newStatus = existing.approval_status === 'approved'
+        ? requestedStatus
+        : (requestedStatus === 'CANCELLED' ? 'CANCELLED' : 'DRAFT');
+      const newApprovalStatus = existing.approval_status === 'rejected'
+        ? 'pending_approval'
+        : (existing.approval_status || 'pending_approval');
 
       if (newEndDate < newStartDate) {
         return res.status(400).json({ success: false, error: 'End date must be on or after start date.' });
@@ -380,14 +389,15 @@ class CampaignController {
             all_branches = $18,
             notes = $19,
             status = $20,
+            approval_status = $21,
             updated_at = NOW()
-        WHERE id = $21 AND tenant_id = $22
+        WHERE id = $22 AND tenant_id = $23
         RETURNING *;
       `, [
         newName, newType, newValue, newVehicleType, newSpendCategory, newBrand,
         newCustomerTier, newMinSpend, newMaxSpend, newStartDate, newEndDate,
         newDateBasis, newStacking, newPriority, newMaxBonus, newRedeemLockDays,
-        newAllModels, newAllBranches, newNotes, newStatus, id, tenant_id
+        newAllModels, newAllBranches, newNotes, newStatus, newApprovalStatus, id, tenant_id
       ]);
 
       const updated = updRes.rows[0];
@@ -476,6 +486,12 @@ class CampaignController {
       }
 
       const existing = existingRes.rows[0];
+      if (existing.approval_status !== 'approved') {
+        return res.status(403).json({
+          success: false,
+          error: `Campaign '${existing.name}' is awaiting Director approval. Please approve it in Approvals & Audit Trail to activate.`,
+        });
+      }
       if (existing.status === 'ACTIVE') {
         return res.status(400).json({ success: false, error: 'Campaign is already active.' });
       }
@@ -524,6 +540,177 @@ class CampaignController {
     } catch (err) {
       await client.query('ROLLBACK');
       console.error('[CampaignController.activateCampaign Error]', err);
+      return res.status(500).json({ success: false, error: err.message });
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Director Check & Approve Campaign -> transitions from pending_approval to approved AND activates it
+   * POST /api/campaigns/:id/approve
+   */
+  static async approveCampaign(req, res) {
+    const client = await pool.connect();
+    try {
+      const callerUsername = (req.user?.username || '').toLowerCase();
+      const callerRole = (req.user?.role || '').toLowerCase();
+      const isDirectorAuthorized =
+        ['director', 'management', 'super_admin', 'admin'].includes(callerRole) ||
+        ['agstya', 'agastya', 'director'].includes(callerUsername);
+
+      if (!isDirectorAuthorized) {
+        return res.status(403).json({
+          success: false,
+          error: 'Access Denied: Only Director accounts can approve & activate Campaign Add-ons.',
+        });
+      }
+
+      await client.query('BEGIN');
+      const tenant_id = req.headers['x-tenant-id'] || req.user?.tenant_id || 'bellad_and_company';
+      const id = parseInt(req.params.id, 10);
+      const approver = req.user?.username || 'Director';
+
+      const existingRes = await client.query(
+        `SELECT * FROM campaigns WHERE id = $1 AND tenant_id = $2;`,
+        [id, tenant_id]
+      );
+      if (existingRes.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ success: false, error: 'Campaign not found.' });
+      }
+
+      const existing = existingRes.rows[0];
+      if (existing.status === 'CANCELLED') {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ success: false, error: 'Cancelled campaign cannot be approved.' });
+      }
+
+      const updRes = await client.query(
+        `UPDATE campaigns
+         SET approval_status = 'approved',
+             approved_by = $1,
+             approved_at = NOW(),
+             rejection_reason = NULL,
+             status = 'ACTIVE',
+             activated_by = $1,
+             updated_at = NOW()
+         WHERE id = $2 AND tenant_id = $3
+         RETURNING *;`,
+        [approver, id, tenant_id]
+      );
+
+      const approved = updRes.rows[0];
+
+      await CampaignController.logAudit({
+        campaign_id: id,
+        action: 'APPROVE',
+        changed_by: approver,
+        before_json: existing,
+        after_json: approved,
+        client,
+      });
+
+      const warnings = await CampaignEngineService.checkOverlapWarning(approved, id, client);
+
+      try {
+        await CampaignEngineService.syncDummyCustomers(client, tenant_id);
+      } catch (syncErr) {
+        console.warn('[syncDummyCustomers Warning on Approve]', syncErr.message);
+      }
+
+      await client.query('COMMIT');
+
+      return res.status(200).json({
+        success: true,
+        message: `Campaign ${approved.code} (${approved.name}) approved by Director and is now ACTIVE.`,
+        campaign: approved,
+        overlap_warnings: warnings,
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      console.error('[CampaignController.approveCampaign Error]', err);
+      return res.status(500).json({ success: false, error: err.message });
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Director Reject Campaign -> marks rejected and keeps campaign inactive (DRAFT)
+   * POST /api/campaigns/:id/reject
+   */
+  static async rejectCampaign(req, res) {
+    const client = await pool.connect();
+    try {
+      const callerUsername = (req.user?.username || '').toLowerCase();
+      const callerRole = (req.user?.role || '').toLowerCase();
+      const isDirectorAuthorized =
+        ['director', 'management', 'super_admin', 'admin'].includes(callerRole) ||
+        ['agstya', 'agastya', 'director'].includes(callerUsername);
+
+      if (!isDirectorAuthorized) {
+        return res.status(403).json({
+          success: false,
+          error: 'Access Denied: Only Director accounts can reject Campaign Add-ons.',
+        });
+      }
+
+      await client.query('BEGIN');
+      const tenant_id = req.headers['x-tenant-id'] || req.user?.tenant_id || 'bellad_and_company';
+      const id = parseInt(req.params.id, 10);
+      const rejector = req.user?.username || 'Director';
+      const reason = req.body?.rejection_reason || req.body?.reason || 'Rejected by Director';
+
+      const existingRes = await client.query(
+        `SELECT * FROM campaigns WHERE id = $1 AND tenant_id = $2;`,
+        [id, tenant_id]
+      );
+      if (existingRes.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ success: false, error: 'Campaign not found.' });
+      }
+
+      const existing = existingRes.rows[0];
+      const updRes = await client.query(
+        `UPDATE campaigns
+         SET approval_status = 'rejected',
+             rejection_reason = $1,
+             status = 'DRAFT',
+             activated_by = NULL,
+             updated_at = NOW()
+         WHERE id = $2 AND tenant_id = $3
+         RETURNING *;`,
+        [reason, id, tenant_id]
+      );
+
+      const rejected = updRes.rows[0];
+
+      await CampaignController.logAudit({
+        campaign_id: id,
+        action: 'REJECT',
+        changed_by: rejector,
+        before_json: existing,
+        after_json: rejected,
+        client,
+      });
+
+      try {
+        await CampaignEngineService.syncDummyCustomers(client, tenant_id);
+      } catch (syncErr) {
+        console.warn('[syncDummyCustomers Warning on Reject]', syncErr.message);
+      }
+
+      await client.query('COMMIT');
+
+      return res.status(200).json({
+        success: true,
+        message: `Campaign ${rejected.code} (${rejected.name}) rejected.`,
+        campaign: rejected,
+      });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      console.error('[CampaignController.rejectCampaign Error]', err);
       return res.status(500).json({ success: false, error: err.message });
     } finally {
       client.release();
@@ -630,13 +817,13 @@ class CampaignController {
           code, name, type, value, max_bonus_per_invoice, vehicle_type,
           spend_category, brand, all_models, all_branches, customer_tier,
           min_spend, max_spend, start_date, end_date, date_basis,
-          stacking, priority, redeem_lock_days, status, notes,
+          stacking, priority, redeem_lock_days, status, approval_status, notes,
           created_by, tenant_id, created_at, updated_at
         ) VALUES (
           $1, $2, $3, $4, $5, $6,
           $7, $8, $9, $10, $11,
           $12, $13, $14, $15, $16,
-          $17, $18, $19, 'DRAFT', $20,
+          $17, $18, $19, 'DRAFT', 'pending_approval', $20,
           $21, $22, NOW(), NOW()
         ) RETURNING *;
       `, [

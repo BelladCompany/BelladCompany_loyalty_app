@@ -1075,7 +1075,7 @@ export const AddReceiptModal = ({
             </div>
             <span className="text-slate-300">|</span>
             <span className="text-[11px] font-bold text-slate-600 bg-white px-2.5 py-0.5 rounded-full border border-slate-200">
-              {queueItems.filter((i) => i.status === 'pending').length} Pending Invoices in Queue
+              {queueItems.filter((i) => i.status === 'pending').length} Pending Invoices{autoBranchLabel ? ` • ${autoBranchLabel}` : ' in Queue'}
             </span>
           </div>
         </div>
