@@ -869,7 +869,7 @@ export const Customer360View = ({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                         <div>
                           <span className="text-emerald-900 block text-[10px] uppercase font-extrabold tracking-wider">
-                            Net Ex-Showroom (Pre-GST)
+                            Net Ex-Showroom (Pre-GST{gstPercent > 0 ? ` • ${gstPercent}% GST` : ''})
                           </span>
                           <span className="font-black text-emerald-800 text-base sm:text-lg">
                             {netPreGstPrice > 0 ? `₹${netPreGstPrice.toLocaleString('en-IN')}` : 'N/A'}
