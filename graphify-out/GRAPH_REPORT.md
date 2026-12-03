@@ -1,7 +1,7 @@
 # Graph Report - final-loyaly-app-nov  (2026-12-03)
 
 ## Corpus Check
-- 417 files · ~365,400 words
+- 417 files · ~365,321 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 17 file(s) not represented in the graph (top: (none) 9, .example 2, .pptx 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f38c1867`
+- Built from commit: `8016ecf6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -172,8 +172,8 @@
   DESIGN_SYSTEM.md → client/src/components/layout/SidebarLayout.jsx
 - `Business Rules & Flow` --references--> `startGiftExpiryCron()`  [INFERRED]
   RUNBOOK.md → src/cron/gift_expiry_cron.js
-- `7.2 `Button`` --references--> `Button()`  [INFERRED]
-  DESIGN_SYSTEM.md → client/src/components/ui/Button.jsx
+- `3. Complete Page & Screen Directory` --references--> `PortalDashboardScreen()`  [INFERRED]
+  PROJECT_COMPLETE_ARCHITECTURE_AND_LOGIC_GUIDE.md → client/src/components/portal/PortalDashboardScreen.jsx
 
 ## Import Cycles
 - 2-file cycle: `src/services/customer.service.js -> src/services/notification.service.js -> src/services/customer.service.js`
@@ -598,15 +598,15 @@ Nodes (8): COMMAND_INJECTION_PATTERNS, crypto, firewallMiddleware(), FORBIDDEN_K
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Automobile Dealership Group Loyalty Program - Backend & POS Counter` connect `Automobile Dealership Loyalty Program — Design System` to `whatsapp.provider.js`?**
-  _High betweenness centrality (0.217) - this node is a cross-community bridge._
+  _High betweenness centrality (0.224) - this node is a cross-community bridge._
 - **Should `ApiService` be split into smaller, more focused modules?**
   _Cohesion score 0.030666267106183198 - nodes in this community are weakly interconnected._
 - **Why does `🛠️ Tech Stack & Key Rules` connect `whatsapp.provider.js` to `Automobile Dealership Loyalty Program — Design System`?**
-  _High betweenness centrality (0.216) - this node is a cross-community bridge._
+  _High betweenness centrality (0.223) - this node is a cross-community bridge._
 - **Should `db.js` be split into smaller, more focused modules?**
   _Cohesion score 0.03614457831325301 - nodes in this community are weakly interconnected._
 - **Why does `Automobile Dealership Loyalty Program — Design System` connect `Automobile Dealership Loyalty Program — Design System` to `ui/index.js`?**
-  _High betweenness centrality (0.215) - this node is a cross-community bridge._
+  _High betweenness centrality (0.223) - this node is a cross-community bridge._
 - **Should `react` be split into smaller, more focused modules?**
   _Cohesion score 0.07203751065643649 - nodes in this community are weakly interconnected._
 - **Should `roles.js` be split into smaller, more focused modules?**

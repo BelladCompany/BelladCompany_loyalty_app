@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "client/src/components/dashboard/Customer360View.jsx": {
-    "mtime": 1796275021.238176,
-    "seen": 1796275115.4802642,
-    "ast_hash": "cf3348cd5a031fed5aefbc13d72913c1",
+    "mtime": 1796278306.3732944,
+    "seen": 1796278319.6260705,
+    "ast_hash": "4c8a0d553c1c16e809bc21f8a8daabad",
     "semantic_hash": ""
   },
   "client/src/components/dashboard/DistributionPieChart.jsx": {
