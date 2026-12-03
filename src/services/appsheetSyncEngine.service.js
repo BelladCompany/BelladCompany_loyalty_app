@@ -401,7 +401,7 @@ class AppSheetSyncEngine {
     const orderId = row['Order Unique ID'] || row['DMS Booking ID'] || row['_RowNumber'];
     const chassis = vin || regNo || orderId || `VIN-${Date.now()}`;
 
-    const brandName = (row['Brand'] || '').trim() || null;
+    const brandName = (row['Brand'] || row['Brand Name'] || row['Make'] || row['OEM'] || '').trim() || null;
     const modelName = (row['Model'] || 'Vehicle').trim();
     const variantName = (row['Variant'] || row['Varient'] || '').trim() || null;
     const fuelType = (row['Fuel Type'] || row['Fuel'] || row['Engine Type'] || '').trim() || null;
@@ -560,7 +560,7 @@ class AppSheetSyncEngine {
         const empsDiscount = VehiclePointsEngine.cleanNumber(row['EMPS Discount'] || row['EMPS'] || row['Other Discount Amount'] || 0);
         const oemOffers = VehiclePointsEngine.cleanNumber(row['OEM Offers Amount'] || row['OEM Offers Total Amount'] || row['Offers Amount'] || 0);
 
-        const rowBrandName = (row['Brand'] || '').trim() || null;
+        const rowBrandName = (row['Brand'] || row['Brand Name'] || row['Make'] || row['OEM'] || '').trim() || null;
         const rowModelName = (row['Model'] || 'Vehicle').trim();
         const rowVariantName = (row['Variant'] || row['Varient'] || '').trim() || null;
         const rowFuelType = (row['Fuel Type'] || row['Fuel'] || row['Engine Type'] || '').trim() || null;
@@ -686,18 +686,6 @@ class AppSheetSyncEngine {
         newBalance,
         date: effectiveDate,
         customerCreated: true
-      };
-      const custName = (row['Customer Name'] || row['Customer Ledger Name'] || 'Customer').trim();
-
-      return {
-        status: 'success',
-        isNewCredit,
-        orderId,
-        customerId,
-        vehicleId,
-        pointsCredited,
-        newBalance,
-        date: dateCheck.parsedDate,
       };
     } catch (err) {
       await client.query('ROLLBACK');

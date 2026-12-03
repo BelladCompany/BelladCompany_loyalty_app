@@ -838,6 +838,102 @@ class VehicleGstService {
     }
     return res.rows[0];
   }
+
+  /**
+   * Pure matching helper over a pre-loaded list of `vehicle_gst_rates` rows.
+   * Priority:
+   *   1. Exact (brand, model, variant, fuel_type, state)
+   *   2. Matching (brand, model, variant, fuel_type) + Karnataka/ALL state
+   *   3. Matching (brand, model, variant in ''/ALL, fuel_type)
+   *   4. Matching (brand, model, variant in ''/ALL, fuel_type in ''/ALL)
+   *   5. Brand wildcard (model = 'ALL')
+   *   6. Model+Fuel match ignoring empty/variant brand differences
+   *   7. Classifier default (classifyDefaultGst)
+   */
+  static matchGstFromRows(veh = {}, gstRows = []) {
+    const b = this.normalizeBrand(veh.brand_name || veh.brand);
+    const m = String(veh.model || '').trim().toUpperCase();
+    const v = String(veh.variant || veh.varient || '').trim().toUpperCase();
+    const f = String(veh.fuel_type || '').trim().toUpperCase();
+    const st = this.inferState(veh).toUpperCase();
+
+    let bestRow = null;
+    let bestRank = 99;
+
+    for (const r of gstRows) {
+      const rb = String(r.brand_name || '').trim().toUpperCase();
+      const rm = String(r.model || '').trim().toUpperCase();
+      const rv = String(r.variant || '').trim().toUpperCase();
+      const rf = String(r.fuel_type || '').trim().toUpperCase();
+      const rst = String(r.state || 'Karnataka').trim().toUpperCase();
+
+      const brandMatches = rb === b || (!b && rb === '');
+      const modelMatches = rm === m;
+
+      let rank = 99;
+      if (brandMatches && modelMatches && rv === v && rf === f && rst === st) rank = 1;
+      else if (brandMatches && modelMatches && rv === v && rf === f && (rst === 'KARNATAKA' || rst === 'ALL')) rank = 2;
+      else if (brandMatches && modelMatches && (rv === '' || rv === 'ALL') && rf === f) rank = 3;
+      else if (brandMatches && modelMatches && (rv === '' || rv === 'ALL') && (rf === '' || rf === 'ALL')) rank = 4;
+      else if (brandMatches && rm === 'ALL' && (rf === f || rf === 'ALL' || rf === '')) rank = 5;
+      else if (modelMatches && rf === f && (rv === v || rv === '' || rv === 'ALL')) rank = 6;
+
+      if (rank < bestRank) {
+        bestRank = rank;
+        bestRow = r;
+        if (rank === 1) break;
+      }
+    }
+
+    if (bestRow) {
+      return {
+        cgst_percent: Number(bestRow.cgst_percent),
+        sgst_percent: Number(bestRow.sgst_percent),
+        total_gst_percent: Number(bestRow.total_gst_percent),
+        matched_row: bestRow,
+        source: bestRank <= 2 ? 'db_exact' : 'db_wildcard',
+      };
+    }
+
+    const def = this.classifyDefaultGst({ brand_name: b, model: m, variant: v, fuel_type: f });
+    return {
+      ...def,
+      matched_row: null,
+      source: 'classifier_default',
+    };
+  }
+
+  /**
+   * Batch resolves GST rates from `vehicle_gst_rates` for an array of vehicle objects in a single SQL query.
+   * Returns an array aligned by index with `{ cgst_percent, sgst_percent, total_gst_percent, source }`.
+   */
+  static async resolveGstRatesForVehicles(vehicles = [], tenant_id = 'bellad_and_company', client = pool) {
+    if (!Array.isArray(vehicles) || vehicles.length === 0) return [];
+
+    const modelSet = new Set(['ALL']);
+    for (const veh of vehicles) {
+      const m = String(veh?.model || '').trim().toUpperCase();
+      if (m) modelSet.add(m);
+    }
+
+    let rows = [];
+    try {
+      const res = await client.query(
+        `SELECT id, brand_name, model, variant, fuel_type, state, cgst_percent, sgst_percent, total_gst_percent
+         FROM vehicle_gst_rates
+         WHERE tenant_id = $1
+           AND is_active = true
+           AND UPPER(TRIM(model)) = ANY($2::text[])
+         ORDER BY updated_at DESC;`,
+        [tenant_id, Array.from(modelSet)]
+      );
+      rows = res.rows;
+    } catch (err) {
+      console.warn('[VehicleGstService.resolveGstRatesForVehicles Warning]:', err.message);
+    }
+
+    return vehicles.map((veh) => this.matchGstFromRows(veh, rows));
+  }
 }
 
 module.exports = VehicleGstService;

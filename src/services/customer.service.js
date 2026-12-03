@@ -728,17 +728,23 @@ class CustomerService {
               v.branch_address,
               v.dms_invoice_number, v.dms_invoice_date, v.sales_consultant,
               v.purchase_date,
-              v.ex_showroom_price AS ex_showroom_price_paise,
-              FLOOR(COALESCE(v.ex_showroom_price, 0) / 100) AS ex_showroom_price,
+              COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price) AS ex_showroom_price_paise,
+              FLOOR(COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price, 0) / 100.0) AS ex_showroom_price,
               COALESCE(st.tcs_amount_paise, 0) / 100.0 AS tcs_amount,
               COALESCE(st.dealer_cash_discount_paise, 0) / 100.0 AS dealer_cash_discount,
               COALESCE(st.emps_discount_paise, 0) / 100.0 AS emps_discount,
               COALESCE(st.oem_offers_amount_paise, 0) / 100.0 AS oem_offers_amount,
+              st.gst_percent AS st_gst_percent,
+              st.cgst_percent AS st_cgst_percent,
+              st.sgst_percent AS st_sgst_percent,
+              st.post_gst_net_ex_showroom_paise,
+              st.pre_gst_net_ex_showroom_paise,
               v.vehicle_city, v.created_at
        FROM vehicles v
        LEFT JOIN brands b ON v.brand_id = b.brand_id
        LEFT JOIN LATERAL (
-         SELECT tcs_amount_paise, dealer_cash_discount_paise, emps_discount_paise, oem_offers_amount_paise
+         SELECT ex_showroom_price_paise, tcs_amount_paise, dealer_cash_discount_paise, emps_discount_paise, oem_offers_amount_paise,
+                gst_percent, cgst_percent, sgst_percent, post_gst_net_ex_showroom_paise, pre_gst_net_ex_showroom_paise
          FROM sale_transactions
          WHERE (vehicle_id = v.vehicle_id OR (v.vehicle_id IS NULL AND reference_id = REPLACE(v.customer_id, 'BAC-', ''))) AND tenant_id = $2
          ORDER BY id DESC LIMIT 1
@@ -748,14 +754,33 @@ class CustomerService {
       [customerId, tenantId]
     );
 
-    const finalVehicles = vehiclesRes.rows.map((v) => {
+    const gstResolvedList = await VehicleGstService.resolveGstRatesForVehicles(vehiclesRes.rows, tenantId);
+
+    const finalVehicles = vehiclesRes.rows.map((v, idx) => {
       const gross = Number(v.ex_showroom_price || 0);
       const tcs = Number(v.tcs_amount || 0);
       const dealer = Number(v.dealer_cash_discount || 0);
       const emps = Number(v.emps_discount || 0);
       const oem = Number(v.oem_offers_amount || 0);
       const totalDiscounts = dealer + emps + oem;
-      const netExShowroom = Math.max(0, gross - totalDiscounts);
+      const postGstNetExShowroom = Math.max(0, gross - totalDiscounts);
+
+      const resolvedGst = gstResolvedList[idx] || { cgst_percent: 0, sgst_percent: 0, total_gst_percent: 0, source: 'none' };
+      const gstPercent = v.st_gst_percent != null ? Number(v.st_gst_percent) : Number(resolvedGst.total_gst_percent || 0);
+      const cgstPercent = v.st_cgst_percent != null ? Number(v.st_cgst_percent) : Number(resolvedGst.cgst_percent || 0);
+      const sgstPercent = v.st_sgst_percent != null ? Number(v.st_sgst_percent) : Number(resolvedGst.sgst_percent || 0);
+
+      const calc = VehiclePointsEngine.calculatePoints({
+        ex_showroom_price: gross,
+        dealer_cash_discount: dealer,
+        emps_discount: emps,
+        oem_offers_amount: oem,
+        gst_percent: gstPercent,
+        cgst_percent: cgstPercent,
+        sgst_percent: sgstPercent,
+      }, 0.01);
+
+      const preGstNetExShowroom = calc.pre_gst_net_ex_showroom_price;
 
       return {
         ...v,
@@ -766,9 +791,17 @@ class CustomerService {
         oem_offers_amount: oem,
         total_discounts: totalDiscounts,
         total_discount_amount: totalDiscounts,
-        net_ex_showroom_price: netExShowroom,
-        after_discount_price: netExShowroom,
-        points_base: netExShowroom,
+        post_gst_net_ex_showroom_price: postGstNetExShowroom,
+        pre_gst_net_ex_showroom_price: preGstNetExShowroom,
+        gst_percent: gstPercent,
+        cgst_percent: cgstPercent,
+        sgst_percent: sgstPercent,
+        gst_amount_deducted: calc.gst_amount_deducted,
+        gst_source: v.st_gst_percent != null ? 'sale_snapshot' : resolvedGst.source,
+        net_ex_showroom_price: preGstNetExShowroom,
+        after_discount_price: postGstNetExShowroom,
+        points_base: preGstNetExShowroom,
+        expected_sales_points: calc.points,
       };
     });
 

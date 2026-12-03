@@ -1,5 +1,7 @@
 const { pool } = require('../config/db');
 const { decrypt } = require('../utils/crypto.util');
+const VehicleGstService = require('./vehicleGst.service');
+const VehiclePointsEngine = require('./vehiclePointsEngine.service');
 
 class SearchService {
   /**
@@ -61,15 +63,23 @@ class SearchService {
                 'variant', COALESCE(v.variant, ''),
                 'fuel_type', COALESCE(v.fuel_type, ''),
                 'brand', COALESCE(v.brand_name, 'Hero/Hyundai/Swaraj'),
+                'brand_name', COALESCE(v.brand_name, ''),
                 'branch', COALESCE(v.branch_name, c.branch_name, ''),
+                'branch_name', COALESCE(v.branch_name, c.branch_name, ''),
+                'branch_address', COALESCE(v.branch_address, c.branch_address, ''),
+                'vehicle_city', COALESCE(v.vehicle_city, ''),
                 'firm', COALESCE(v.firm_name, c.firm_name, ''),
                 'ex_showroom_price', GREATEST(0, FLOOR((COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price, 0) - COALESCE(st.dealer_cash_discount_paise, 0) - COALESCE(st.emps_discount_paise, 0) - COALESCE(st.oem_offers_amount_paise, 0)) / 100.0)),
                 'net_ex_showroom_price', GREATEST(0, FLOOR((COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price, 0) - COALESCE(st.dealer_cash_discount_paise, 0) - COALESCE(st.emps_discount_paise, 0) - COALESCE(st.oem_offers_amount_paise, 0)) / 100.0)),
+                'post_gst_net_ex_showroom_price', GREATEST(0, FLOOR((COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price, 0) - COALESCE(st.dealer_cash_discount_paise, 0) - COALESCE(st.emps_discount_paise, 0) - COALESCE(st.oem_offers_amount_paise, 0)) / 100.0)),
                 'gross_ex_showroom_price', CASE WHEN COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price) IS NOT NULL THEN FLOOR(COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price) / 100.0) ELSE NULL END,
                 'tcs_amount', FLOOR(COALESCE(st.tcs_amount_paise, 0) / 100.0),
                 'dealer_cash_discount', FLOOR(COALESCE(st.dealer_cash_discount_paise, 0) / 100.0),
                 'emps_discount', FLOOR(COALESCE(st.emps_discount_paise, 0) / 100.0),
-                'oem_offers_amount', FLOOR(COALESCE(st.oem_offers_amount_paise, 0) / 100.0)
+                'oem_offers_amount', FLOOR(COALESCE(st.oem_offers_amount_paise, 0) / 100.0),
+                'st_gst_percent', st.gst_percent,
+                'st_cgst_percent', st.cgst_percent,
+                'st_sgst_percent', st.sgst_percent
               )
             )
             FROM vehicles v
@@ -108,7 +118,8 @@ class SearchService {
 
     const res = await pool.query(sql, [tenantId, searchTerm, limit, offset]);
 
-    return res.rows.map(this.formatCustomerResult);
+    const formatted = res.rows.map(this.formatCustomerResult);
+    return this.enrichVehiclesWithPreGst(formatted, tenantId);
   }
 
   /**
@@ -183,15 +194,23 @@ class SearchService {
                 'variant', COALESCE(v.variant, ''),
                 'fuel_type', COALESCE(v.fuel_type, ''),
                 'brand', COALESCE(v.brand_name, 'Hero/Hyundai/Swaraj'),
+                'brand_name', COALESCE(v.brand_name, ''),
                 'branch', COALESCE(v.branch_name, c.branch_name, ''),
+                'branch_name', COALESCE(v.branch_name, c.branch_name, ''),
+                'branch_address', COALESCE(v.branch_address, c.branch_address, ''),
+                'vehicle_city', COALESCE(v.vehicle_city, ''),
                 'firm', COALESCE(v.firm_name, c.firm_name, ''),
                 'ex_showroom_price', GREATEST(0, FLOOR((COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price, 0) - COALESCE(st.dealer_cash_discount_paise, 0) - COALESCE(st.emps_discount_paise, 0) - COALESCE(st.oem_offers_amount_paise, 0)) / 100.0)),
                 'net_ex_showroom_price', GREATEST(0, FLOOR((COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price, 0) - COALESCE(st.dealer_cash_discount_paise, 0) - COALESCE(st.emps_discount_paise, 0) - COALESCE(st.oem_offers_amount_paise, 0)) / 100.0)),
+                'post_gst_net_ex_showroom_price', GREATEST(0, FLOOR((COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price, 0) - COALESCE(st.dealer_cash_discount_paise, 0) - COALESCE(st.emps_discount_paise, 0) - COALESCE(st.oem_offers_amount_paise, 0)) / 100.0)),
                 'gross_ex_showroom_price', CASE WHEN COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price) IS NOT NULL THEN FLOOR(COALESCE(st.ex_showroom_price_paise, v.ex_showroom_price) / 100.0) ELSE NULL END,
                 'tcs_amount', FLOOR(COALESCE(st.tcs_amount_paise, 0) / 100.0),
                 'dealer_cash_discount', FLOOR(COALESCE(st.dealer_cash_discount_paise, 0) / 100.0),
                 'emps_discount', FLOOR(COALESCE(st.emps_discount_paise, 0) / 100.0),
-                'oem_offers_amount', FLOOR(COALESCE(st.oem_offers_amount_paise, 0) / 100.0)
+                'oem_offers_amount', FLOOR(COALESCE(st.oem_offers_amount_paise, 0) / 100.0),
+                'st_gst_percent', st.gst_percent,
+                'st_cgst_percent', st.cgst_percent,
+                'st_sgst_percent', st.sgst_percent
               )
             )
             FROM vehicles v
@@ -216,7 +235,55 @@ class SearchService {
 
     const res = await pool.query(sql, [tenantId, limit, offset]);
 
-    return res.rows.map(this.formatCustomerResult);
+    const formatted = res.rows.map(this.formatCustomerResult);
+    return this.enrichVehiclesWithPreGst(formatted, tenantId);
+  }
+
+  /**
+   * Batch resolves vehicle_gst_rates across all returned customer vehicles and attaches Pre-GST pricing.
+   */
+  static async enrichVehiclesWithPreGst(customers = [], tenantId = 'bellad_and_company') {
+    const allVehicles = [];
+    for (const c of customers) {
+      if (Array.isArray(c.vehicles)) {
+        for (const v of c.vehicles) allVehicles.push(v);
+      }
+    }
+    if (allVehicles.length === 0) return customers;
+
+    const gstList = await VehicleGstService.resolveGstRatesForVehicles(allVehicles, tenantId);
+    allVehicles.forEach((v, idx) => {
+      const gst = gstList[idx] || { cgst_percent: 0, sgst_percent: 0, total_gst_percent: 0, source: 'none' };
+      const gstPercent = v.st_gst_percent != null ? Number(v.st_gst_percent) : Number(gst.total_gst_percent || 0);
+      const cgstPercent = v.st_cgst_percent != null ? Number(v.st_cgst_percent) : Number(gst.cgst_percent || 0);
+      const sgstPercent = v.st_sgst_percent != null ? Number(v.st_sgst_percent) : Number(gst.sgst_percent || 0);
+      const gross = Number(v.gross_ex_showroom_price || 0);
+      const dealer = Number(v.dealer_cash_discount || 0);
+      const emps = Number(v.emps_discount || 0);
+      const oem = Number(v.oem_offers_amount || 0);
+
+      const calc = VehiclePointsEngine.calculatePoints({
+        ex_showroom_price: gross,
+        dealer_cash_discount: dealer,
+        emps_discount: emps,
+        oem_offers_amount: oem,
+        gst_percent: gstPercent,
+        cgst_percent: cgstPercent,
+        sgst_percent: sgstPercent,
+      }, 0.01);
+
+      v.post_gst_net_ex_showroom_price = calc.post_gst_net_ex_showroom_price;
+      v.pre_gst_net_ex_showroom_price = calc.pre_gst_net_ex_showroom_price;
+      v.net_ex_showroom_price = calc.pre_gst_net_ex_showroom_price;
+      v.gst_percent = gstPercent;
+      v.cgst_percent = cgstPercent;
+      v.sgst_percent = sgstPercent;
+      v.gst_amount_deducted = calc.gst_amount_deducted;
+      v.points_base = calc.pre_gst_net_ex_showroom_price;
+      v.expected_sales_points = calc.points;
+    });
+
+    return customers;
   }
 
   /**

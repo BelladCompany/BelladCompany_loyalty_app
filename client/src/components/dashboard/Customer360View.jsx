@@ -765,9 +765,21 @@ export const Customer360View = ({
               const empsDisc = Number(v.emps_discount || 0);
               const oemOffers = Number(v.oem_offers_amount || 0);
 
-              const netPrice = v.net_ex_showroom_price != null 
-                ? Number(v.net_ex_showroom_price)
+              const netPostGstPrice = v.post_gst_net_ex_showroom_price != null
+                ? Number(v.post_gst_net_ex_showroom_price)
                 : Math.max(0, grossPrice - dealerDisc - empsDisc - oemOffers);
+              const gstPercent = Number(v.gst_percent || 0);
+              const cgstPercent = Number(v.cgst_percent || 0);
+              const sgstPercent = Number(v.sgst_percent || 0);
+              const netPreGstPrice = v.pre_gst_net_ex_showroom_price != null
+                ? Number(v.pre_gst_net_ex_showroom_price)
+                : (v.net_ex_showroom_price != null
+                    ? Number(v.net_ex_showroom_price)
+                    : (gstPercent > 0 ? Number((netPostGstPrice / (1 + gstPercent / 100)).toFixed(2)) : netPostGstPrice));
+              const gstAmountDeducted = v.gst_amount_deducted != null
+                ? Number(v.gst_amount_deducted)
+                : Math.max(0, Number((netPostGstPrice - netPreGstPrice).toFixed(2)));
+              const netPrice = netPostGstPrice;
 
               const isPreApril2026 = v.purchase_date && new Date(v.purchase_date) < new Date('2026-04-01');
 
@@ -853,18 +865,34 @@ export const Customer360View = ({
                       </span>
                     </div>
 
+                    <div className="bg-white p-2 sm:p-2.5 rounded-lg border border-slate-200 min-w-0">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold tracking-wider">Net Ex-Showroom (Post-GST)</span>
+                      <span className="font-extrabold text-slate-900 text-xs mt-0.5 block leading-snug">
+                        {netPostGstPrice > 0 ? `₹${netPostGstPrice.toLocaleString('en-IN')}` : 'N/A'}
+                      </span>
+                    </div>
+
+                    <div className="bg-white p-2 sm:p-2.5 rounded-lg border border-amber-200 bg-amber-50/40 min-w-0">
+                      <span className="text-amber-800 block text-[10px] uppercase font-bold tracking-wider">
+                        Model GST ({gstPercent}%: {cgstPercent}%+{sgstPercent}%)
+                      </span>
+                      <span className="font-extrabold text-amber-800 text-xs mt-0.5 block leading-snug">
+                        {gstAmountDeducted > 0 ? `−₹${gstAmountDeducted.toLocaleString('en-IN')}` : (gstPercent > 0 ? `${gstPercent}%` : 'N/A')}
+                      </span>
+                    </div>
+
                     <div className="bg-white p-2.5 sm:p-3 rounded-lg border-2 border-emerald-400 bg-emerald-50/60 col-span-2 sm:col-span-2">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                         <div>
                           <span className="text-emerald-900 block text-[10px] uppercase font-extrabold tracking-wider">
-                            Net Ex-Showroom (After Discount)
+                            Pre-GST Net Ex-Showroom (Sales Points Base)
                           </span>
                           <span className="font-black text-emerald-800 text-base sm:text-lg">
-                            {netPrice > 0 ? `₹${netPrice.toLocaleString('en-IN')}` : 'N/A'}
+                            {netPreGstPrice > 0 ? `₹${netPreGstPrice.toLocaleString('en-IN')}` : 'N/A'}
                           </span>
                         </div>
                         <span className="self-start sm:self-auto text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-300">
-                          Points Base: +{Math.floor(netPrice / 100).toLocaleString('en-IN')} PTS
+                          Points Base: +{Math.floor(netPreGstPrice / 100).toLocaleString('en-IN')} PTS
                         </span>
                       </div>
                     </div>
