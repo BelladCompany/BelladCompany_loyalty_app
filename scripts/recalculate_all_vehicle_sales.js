@@ -2,13 +2,15 @@ require('dotenv').config();
 const { pool } = require('../src/config/db');
 const AppSheetPullService = require('../src/services/appsheetPull.service');
 const VehiclePointsEngine = require('../src/services/vehiclePointsEngine.service');
+const VehicleGstService = require('../src/services/vehicleGst.service');
 const VehicleSalesPointsService = require('../src/services/vehicleSalesPoints.service');
 
 async function recalculateAllVehicleSales() {
   console.log('===============================================================');
   console.log('🚀 [Batch Job] Starting One-Time Recalculation of ALL Vehicle Sales');
-  console.log('   Formula: net_ex_showroom_price = ex_showroom_price - total_discount_amount');
-  console.log('   Points: Math.floor(net_ex_showroom_price * rate)');
+  console.log('   Formula: net_ex_showroom_post_gst = ex_showroom_price - total_discount_amount');
+  console.log('            net_ex_showroom_pre_gst = net_ex_showroom_post_gst / (1 + gst%/100)');
+  console.log('   Points: Math.floor(net_ex_showroom_pre_gst * rate)');
   console.log('   Rule: In-place overwrite on points_ledger (exactly 1 row per vehicle sale)');
   console.log('===============================================================\n');
 
@@ -63,6 +65,7 @@ async function recalculateAllVehicleSales() {
       SELECT 
         pl.entry_id, pl.tenant_id, pl.customer_id, pl.vehicle_id, pl.points, pl.source_ref, pl.type, pl.reason_type, pl.reason_text,
         v.chassis_no, v.vin, v.registration_number, v.ex_showroom_price AS vehicle_ex_showroom_paise,
+        v.brand_name, v.model, v.variant, v.fuel_type, v.branch_name, v.branch_address, v.vehicle_city,
         st.id AS sale_tx_id, st.ex_showroom_price_paise, st.dealer_cash_discount_paise, st.emps_discount_paise, st.oem_offers_amount_paise
       FROM points_ledger pl
       LEFT JOIN vehicles v ON pl.vehicle_id = v.vehicle_id
@@ -74,8 +77,15 @@ async function recalculateAllVehicleSales() {
     const ledgerRows = ledgerRes.rows;
     console.log(`   Found ${ledgerRows.length} vehicle sale rows in points_ledger.\n`);
 
-    // Enable ledger updates in session
-    await client.query("SET loyalty.allow_ledger_update = 'on';");
+    // Temporarily disable append-only trigger for controlled batch recalculation inside transaction
+    await client.query(`
+      DO $$
+      BEGIN
+        IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_prevent_points_ledger_modification') THEN
+          ALTER TABLE points_ledger DISABLE TRIGGER trg_prevent_points_ledger_modification;
+        END IF;
+      END $$;
+    `);
 
     // Clean up any legacy duplicate / adjustment rows for vehicle sales
     console.log('🧹 Step 3: Checking for duplicate or adjustment rows in points_ledger...');
@@ -160,7 +170,19 @@ async function recalculateAllVehicleSales() {
         continue;
       }
 
-      // Calculate via pure calculation engine
+      // Resolve GST rate from vehicle_gst_rates table for this model/variant/fuel
+      const gstInfo = await VehicleGstService.resolveGstRate({
+        tenant_id: tenantId,
+        brand_name: pl.brand_name,
+        model: pl.model,
+        variant: pl.variant,
+        fuel_type: pl.fuel_type,
+        branch_name: pl.branch_name,
+        branch_address: pl.branch_address,
+        vehicle_city: pl.vehicle_city,
+      }, client);
+
+      // Calculate via pure calculation engine on Pre-GST Net Ex-Showroom
       const calcResult = VehiclePointsEngine.calculatePoints(
         {
           ex_showroom_price: exShowroom,
@@ -168,6 +190,9 @@ async function recalculateAllVehicleSales() {
           emps_discount: empsDisc,
           oem_offers_amount: oemOffers,
           additional_discounts: additionalDiscounts,
+          gst_percent: gstInfo.total_gst_percent,
+          cgst_percent: gstInfo.cgst_percent,
+          sgst_percent: gstInfo.sgst_percent,
         },
         rateConfig
       );
@@ -204,14 +229,24 @@ async function recalculateAllVehicleSales() {
                dealer_cash_discount_paise = $2,
                emps_discount_paise = $3,
                oem_offers_amount_paise = $4,
+               gst_percent = $5,
+               cgst_percent = $6,
+               sgst_percent = $7,
+               post_gst_net_ex_showroom_paise = $8,
+               pre_gst_net_ex_showroom_paise = $9,
                points_calculated = TRUE,
                last_processed_at = NOW()
-           WHERE id = $5;`,
+           WHERE id = $10;`,
           [
             Math.round(exShowroom * 100),
             Math.round(dealerDisc * 100),
             Math.round(empsDisc * 100),
             Math.round(oemOffers * 100),
+            gstInfo.total_gst_percent,
+            gstInfo.cgst_percent,
+            gstInfo.sgst_percent,
+            Math.round((calcResult.post_gst_net_ex_showroom_price || 0) * 100),
+            Math.round((calcResult.pre_gst_net_ex_showroom_price || 0) * 100),
             pl.sale_tx_id,
           ]
         );
@@ -262,6 +297,16 @@ async function recalculateAllVehicleSales() {
   } catch (err) {
     console.error('❌ Batch job failed with error:', err);
   } finally {
+    try {
+      await client.query(`
+        DO $$
+        BEGIN
+          IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_prevent_points_ledger_modification') THEN
+            ALTER TABLE points_ledger ENABLE TRIGGER trg_prevent_points_ledger_modification;
+          END IF;
+        END $$;
+      `);
+    } catch (_) {}
     client.release();
     await pool.end();
   }

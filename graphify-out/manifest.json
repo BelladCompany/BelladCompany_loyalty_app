@@ -840,9 +840,9 @@
     "semantic_hash": ""
   },
   "scripts/recalculate_all_vehicle_sales.js": {
-    "mtime": 1791786302.0,
-    "seen": 1795419439.7517612,
-    "ast_hash": "df5c8e8a3277c57db77137d35bf13502",
+    "mtime": 1796275887.4192011,
+    "seen": 1796275987.2164428,
+    "ast_hash": "eaaeae7b50a0f6043ce1501e2cc55a8c",
     "semantic_hash": ""
   },
   "scripts/repair_all_purchase_dates.js": {
